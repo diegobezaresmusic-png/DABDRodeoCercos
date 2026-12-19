@@ -87,7 +87,29 @@ window.FALLAS_MAPA = function (api) {
 .f-cargafoto{margin-top:8px;color:var(--muted);font-size:13px}
 .f-sep{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
 .f-borrar{border:0;background:none;color:var(--red);font:600 14px var(--f-body);text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:8px 0}
-.f-confirma{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}`;
+.f-confirma{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+/* plan por etapas */
+.f-tabs.tres{grid-template-columns:1fr 1fr 1fr}
+.f-intro{margin:10px 0 8px;color:var(--muted);font-size:13.5px;line-height:1.4}
+.f-etapa{display:flex;align-items:center;gap:4px;border-top:1px solid var(--rule)}
+.f-list li:first-child .f-etapa{border-top:0}
+.f-etapa .f-row{border-top:0;flex:1;min-width:0}
+.f-num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 15px var(--f-data);color:#fff;background:#6B746E}
+.f-num.hecha{background:var(--ok)}.f-num.lista{background:#2E6BE6}.f-num.falta{background:#E79A00;color:#1d1300}
+.f-mv{flex:none;width:32px;height:32px;border:0;border-radius:9px;background:var(--chip);color:var(--fg);cursor:pointer;font:700 15px var(--f-body);display:grid;place-items:center}
+.f-mv:disabled{opacity:.35;cursor:default}
+.f-mv:focus-visible,.f-sw:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.f-add{display:flex;gap:8px;margin-top:12px}
+.f-add select{flex:1;min-width:0;font:15px var(--f-body);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:9px 10px}
+.f-add .f-big{width:auto;min-height:44px;padding:0 16px;font-size:15px}
+.f-sws{display:flex;flex-wrap:wrap;gap:6px}
+.f-sw{display:inline-flex;gap:6px;align-items:baseline;border:0;border-radius:8px;padding:6px 10px;background:#FFD23F;color:#111;font:800 14px var(--f-body);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.f-sw small{font-weight:600;text-decoration:none;font-size:12px}
+.f-sw.cerrar{background:var(--chip);color:var(--fg)}
+.f-impacto.lista{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.f-txt{margin:0 0 6px;font-size:14px;line-height:1.4}
+.f-grupo{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.4}
+.f-grupo button{border:0;background:none;color:var(--amber-ink);font:700 13.5px var(--f-body);text-decoration:underline;cursor:pointer;padding:0}`;
   document.head.appendChild(css);
 
   /* ---------- utilidades ---------- */
@@ -228,12 +250,13 @@ window.FALLAS_MAPA = function (api) {
     mapBtn.innerHTML = marcando ? '' : ICONO_PIN; mapBtn.appendChild(document.createTextNode(marcando ? 'Cancelar' : 'Reportar falla'));
     const s = textoSync(), ps = h('p', 'f-sync' + (s.alerta ? ' alerta' : ''), s.t); card.appendChild(ps);
     const rep = todas.filter(f => f.estado === 'reparada');
-    const tabs = h('div', 'f-tabs'); tabs.setAttribute('role', 'tablist');
-    [['pendientes', 'Pendientes (' + p.length + ')'], ['reparadas', 'Reparadas (' + rep.length + ')']].forEach(([id, txt]) => {
+    const tabs = h('div', 'f-tabs' + (PL ? ' tres' : '')); tabs.setAttribute('role', 'tablist');
+    [['pendientes', 'Pendientes (' + p.length + ')'], ['reparadas', 'Reparadas (' + rep.length + ')']].concat(PL ? [['plan', 'Plan']] : []).forEach(([id, txt]) => {
       const t = h('button', 'f-tab', txt); t.type = 'button'; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', filtro === id ? 'true' : 'false');
       t.onclick = () => { filtro = id; pintar(); }; tabs.appendChild(t);
     });
     card.appendChild(tabs);
+    if (filtro === 'plan') { pintarPlan(card); return; }
     const ver = (filtro === 'pendientes' ? p : rep).slice().sort(filtro === 'pendientes' ? orden : (a, b) => String(b.reparado).localeCompare(String(a.reparado)));
     if (!ver.length) { card.appendChild(h('p', 'f-vacio', filtro === 'pendientes' ? 'No hay fallas pendientes. Si encuentras una, toca «Reportar falla».' : 'Todavía no hay fallas reparadas.')); return; }
     const ul = h('ul', 'f-list');
@@ -252,7 +275,7 @@ window.FALLAS_MAPA = function (api) {
 
   /* ---------- hoja ---------- */
   let hojaEl = null;
-  function cerrarHoja() { if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null; borrador = null; sel = null; pintar(); }
+  function cerrarHoja() { if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null; borrador = null; sel = null; if (etapaSel != null) { etapaSel = null; if (PA) PA.restaurar(); } pintar(); }
   function nuevaHoja(titulo, ico) {
     if (hojaEl) hojaEl.remove();
     hojaEl = h('div', 'f-hoja'); hojaEl.setAttribute('role', 'dialog'); hojaEl.setAttribute('aria-label', titulo);
@@ -372,6 +395,7 @@ window.FALLAS_MAPA = function (api) {
     const hj = nuevaHoja(t.nombre, ic);
     hj.appendChild(h('p', 'f-cerca', (f.linea ? f.linea + ' · ' : '') + 'Falla #' + f.n + (f.estado === 'reparada' ? ' · reparada' : ' · pendiente')));
     const im = impacto(f); hj.appendChild(h('p', 'f-impacto ' + im.cls, im.txt));
+    if (etapaSel != null) { const v = h('button', 'f-borrar', '← Volver a la etapa ' + (etapaSel + 1)); v.type = 'button'; v.style.color = 'var(--fg)'; const i = etapaSel; v.onclick = () => abrirEtapa(i); hj.insertBefore(v, hj.children[2]); }
     const d1 = h('p', 'f-dato'); d1.append(h('span', null, 'Reportó: '), document.createTextNode((f.reporto || '—') + ' · ' + cuando(f.creado))); hj.appendChild(d1);
     if (f.kv != null) { const d2 = h('p', 'f-dato'); d2.append(h('span', null, 'Lectura: '), document.createTextNode(f.kv + ' kV')); hj.appendChild(d2); }
     if (f.nota) hj.appendChild(h('p', 'f-nota', f.nota));
@@ -422,6 +446,137 @@ window.FALLAS_MAPA = function (api) {
     };
   }
 
+  /* ---------- plan por etapas (paso 3; la lógica está en /plan.js) ---------- */
+  const PL = FALLAS && window.Plan && window.Potreros ? window.Plan : null, PA = api.plan;
+  let plan = PL ? PL.leer() : null, etapaSel = null;
+  const SWI = Object.fromEntries((api.NET.switches || []).map(s => [s.id, s]));
+  const ENN = Object.fromEntries(EN.map(e => [e.id, e]));
+  function fallasPlan() {
+    return pend().map(f => {
+      const t = F.tipoDe(f), ln = t.efecto === 'energizador' ? null : lineaCerca(f.x, f.y, 12);
+      return Object.assign({}, f, {efecto: t.efecto, k: ln ? ln.k : null, en: f.en || (t.efecto === 'energizador' ? (energizadorCerca(f.x, f.y) || {}).id : null)});
+    });
+  }
+  function calcPlan() {
+    const P = PA && PA.pot(); if (!P || !PL) return null;
+    return {P, ets: PL.etapas({NET: api.NET, ali: P.ali, est: P.est, fallas: fallasPlan()}, plan)};
+  }
+  const guardarPlan = () => { PL.guardar(plan); };
+  const tituloDe = (P, id) => { const e = P.est.find(x => x.p.id === id); return e ? Potreros.titulo(e.p) : '?'; };
+  function estadoEtapa(e) {
+    if (e.hecha) return {cls: 'hecha', txt: 'Hecha ✓ · ' + cuando(e.hecha.fecha) + (e.hecha.kv != null ? ' · ' + e.hecha.kv + ' kV' : '')};
+    if (e.problemas.length) return {cls: 'falta', txt: 'El potrero ' + e.problemas.map(x => x.p.n + ' ' + x.txt).join(', ') + ': arréglalo en el editor'};
+    if (!e.lista) return {cls: 'falta', txt: 'Reparar ' + e.reparar.length + (e.reparar.length === 1 ? ' falla' : ' fallas') + ' antes de conectar'};
+    return {cls: 'lista', txt: 'Lista para conectar' + (e.abrir.length ? ' · abrir ' + e.abrir.join(', ') : '')};
+  }
+  function pintarPlan(cont) {
+    const C = calcPlan();
+    if (!C) {
+      cont.appendChild(h('p', 'f-vacio', 'Todavía no hay potreros. Márcalos en el editor con el botón «Potreros» y aquí podrás armar el plan.'));
+      const a = h('a', 'f-link', 'Abrir el editor'); a.href = '/editor/'; cont.appendChild(a); return;
+    }
+    const {P, ets} = C;
+    cont.appendChild(h('p', 'f-intro', 'Pon los potreros en el orden en que van a entrar los animales. En cada etapa la app te dice qué switches abrir para desconectar lo que no se usa y qué reparar antes de conectar.'));
+    if (ets.length) {
+      const hechas = ets.filter(e => e.hecha).length;
+      cont.appendChild(h('p', 'f-sync', hechas === ets.length ? '¡Todas las etapas hechas!' : 'Etapas hechas: ' + hechas + ' de ' + ets.length));
+      const ul = h('ul', 'f-list');
+      ets.forEach((e, i) => {
+        const li = h('li'), fila = h('div', 'f-etapa'), r = h('button', 'f-row' + (etapaSel === i ? ' hl' : '')); r.type = 'button';
+        const s = estadoEtapa(e), num = h('span', 'f-num ' + s.cls, String(i + 1));
+        const tx = h('span'); tx.appendChild(h('b', null, tituloDe(P, e.potId))); tx.appendChild(h('small', null, s.txt));
+        r.append(num, tx, h('span', 'f-mini', '›')); r.onclick = () => abrirEtapa(i);
+        const mv = (txt, lab, dis, fn) => { const b = h('button', 'f-mv', txt); b.type = 'button'; b.setAttribute('aria-label', lab); b.disabled = dis; b.onclick = fn; return b; };
+        const mover = d => { const o = plan.orden, j = o.indexOf(e.potId); [o[j], o[j + d]] = [o[j + d], o[j]]; guardarPlan(); if (etapaSel != null) cerrarHoja(); else pintar(); };
+        fila.append(r, mv('↑', 'Subir', i === 0, () => mover(-1)), mv('↓', 'Bajar', i === ets.length - 1, () => mover(1)),
+          mv('✕', 'Quitar del plan', false, () => { plan.orden = plan.orden.filter(x => x !== e.potId); delete plan.hechas[e.potId]; guardarPlan(); if (etapaSel != null) cerrarHoja(); else pintar(); }));
+        li.appendChild(fila); ul.appendChild(li);
+      });
+      cont.appendChild(ul);
+    }
+    const libres = P.est.filter(e => e.c && !e.abierto && !e.juntoCon && !plan.orden.includes(e.p.id)).sort((a, b) => a.p.n - b.p.n);
+    if (libres.length) {
+      const fila = h('div', 'f-add'), s = h('select'); s.setAttribute('aria-label', 'Potrero para agregar al plan');
+      libres.forEach(e => { const o = h('option', null, Potreros.titulo(e.p) + ' · ' + Potreros.fmtHa(e.c.ha) + (e.p.tipo && e.p.tipo !== 'potrero' ? ' · ' + Potreros.TIPO[e.p.tipo].nombre : '')); o.value = e.p.id; s.appendChild(o); });
+      const b = h('button', 'f-big', ets.length ? 'Agregar' : 'Agregar primero'); b.type = 'button';
+      b.onclick = () => { plan.orden.push(s.value); guardarPlan(); pintar(); };
+      fila.append(s, b); cont.appendChild(fila);
+    } else if (!ets.length) cont.appendChild(h('p', 'f-vacio', 'No hay potreros cerrados. Revisa en el editor que estén cerrados.'));
+  }
+  function botonSw(id, cls) {
+    const sw = SWI[id], b = h('button', 'f-sw' + (cls ? ' ' + cls : '')); b.type = 'button';
+    b.append(document.createTextNode(id)); if (sw) b.appendChild(h('small', null, sw.name));
+    b.title = 'Ver el switch en el mapa'; b.onclick = () => { if (sw) api.focusAt(sw.pos[0], sw.pos[1], 4); };
+    return b;
+  }
+  function filaFalla(f) {
+    const r = h('button', 'f-row'); r.type = 'button';
+    const t = F.tipoDe(f), ic = h('span', 'f-ico ' + claseDe(f)); ic.innerHTML = F.iconoSvg(t);
+    const tx = h('span'); tx.appendChild(h('b', null, t.nombre)); tx.appendChild(h('small', null, f.linea || ''));
+    r.append(ic, tx, h('span', 'f-mini', '#' + f.n)); r.onclick = () => abrirVer(f.id, true);
+    const li = h('li'); li.appendChild(r); return li;
+  }
+  function abrirEtapa(i, sinMover) {
+    const C = calcPlan(), e = C && C.ets[i]; if (!e) { cerrarHoja(); return; }
+    if (marcando) ponerMarcando(false);
+    const P = C.P, nueva = e.potreros.find(x => x.p.id === e.potId);
+    hoja = 'etapa'; etapaSel = i; sel = null; borrador = null;
+    const hj = nuevaHoja('Etapa ' + (i + 1) + ' · ' + tituloDe(P, e.potId));
+    const viejos = e.potreros.filter(x => x.p.id !== e.potId).map(x => Potreros.titulo(x.p));
+    hj.appendChild(h('p', 'f-cerca', (viejos.length ? 'Se suma a ' + viejos.join(', ') + '. ' : '') + 'Con corriente: ' + fmtM(e.needM) + ' de alambre.'));
+    const s = estadoEtapa(e);
+    hj.appendChild(h('p', 'f-impacto ' + (s.cls === 'hecha' ? 'reparada' : s.cls === 'lista' ? 'lista' : 'descarga'), s.cls === 'lista' ? 'Lista: no hay fallas en lo que se conecta.' : s.txt + '.'));
+    e.problemas.forEach(x => hj.appendChild(h('p', 'f-txt', 'El potrero ' + Potreros.titulo(x.p) + ' ' + x.txt + '. Conecta el alambre o pon la puerta en el editor.')));
+    let paso = 1;
+    const sec = txt => hj.appendChild(h('span', 'f-lbl', (paso++) + '. ' + txt));
+    // 1. abrir
+    sec('Abre estos switches');
+    if (e.abrir.length) { const d = h('div', 'f-sws'); e.abrir.forEach(id => d.appendChild(botonSw(id))); hj.appendChild(d); hj.appendChild(h('p', 'f-tip', 'Así lo que no se usa queda desconectado y sus fallas no le bajan la corriente a esta etapa. En el mapa se ve gris.')); }
+    else hj.appendChild(h('p', 'f-txt', 'Ninguno: todo lo que tiene corriente se usa en esta etapa.'));
+    if (e.cerrar.length) { sec('Deja cerrados'); const d = h('div', 'f-sws'); e.cerrar.forEach(id => d.appendChild(botonSw(id, 'cerrar'))); hj.appendChild(d); }
+    // reparar
+    sec('Repara antes de conectar');
+    if (e.reparar.length) { const ul = h('ul', 'f-list'); e.reparar.forEach(f => ul.appendChild(filaFalla(f))); hj.appendChild(ul); }
+    else hj.appendChild(h('p', 'f-txt', 'Nada: ya puedes conectar.'));
+    // sin switch para separar: el planeador lo deduce
+    if (e.grupos.length) {
+      sec('Se queda con corriente aunque no se use');
+      e.grupos.slice(0, 6).forEach(g => {
+        const d = h('div', 'f-grupo'); d.appendChild(document.createTextNode('«' + g.nombre + '» y lo que sigue (' + fmtM(g.m) + ') no tiene switch para desconectarlo. Si tiene fallas, también hay que repararlas. Aquí convendría un switch. '));
+        if (g.pos) { const b = h('button', null, 'Ver dónde'); b.type = 'button'; b.onclick = () => api.focusAt(g.pos[0], g.pos[1], 3.5); d.appendChild(b); }
+        hj.appendChild(d);
+      });
+    }
+    if (e.conviene.length) { sec('Conviene revisar (no detiene la etapa)'); const ul = h('ul', 'f-list'); e.conviene.forEach(f => ul.appendChild(filaFalla(f))); hj.appendChild(ul); }
+    if (e.esperan.length) hj.appendChild(h('p', 'f-tip', e.esperan.length + (e.esperan.length === 1 ? ' falla puede esperar: queda' : ' fallas pueden esperar: quedan') + ' en lo desconectado.'));
+    if (e.apagar.length) hj.appendChild(h('p', 'f-tip', e.apagar.map(id => ENN[id] ? ENN[id].name : id).join(' y ') + (e.apagar.length === 1 ? ' no se usa' : ' no se usan') + ' en esta etapa.'));
+    // marcar como hecha
+    const acc = h('div', 'f-acc'), msg = h('p', 'f-msg'); msg.setAttribute('role', 'status');
+    if (e.hecha) {
+      hj.appendChild(h('p', 'f-dato', 'Hecha: ' + cuando(e.hecha.fecha) + (e.hecha.quien ? ' · ' + e.hecha.quien : '') + (e.hecha.kv != null ? ' · lectura ' + e.hecha.kv + ' kV' : '')));
+      const b = h('button', 'f-borrar', 'Deshacer (todavía no está hecha)'); b.type = 'button';
+      b.onclick = () => { delete plan.hechas[e.potId]; guardarPlan(); abrirEtapa(i, true); };
+      acc.appendChild(b);
+    } else {
+      hj.appendChild(h('label', 'f-lbl', 'Lectura del medidor al conectar, en kV (opcional)'));
+      const kv = h('input'); kv.type = 'number'; kv.inputMode = 'decimal'; kv.min = '0'; kv.max = '20'; kv.step = '0.1'; kv.placeholder = 'Ej: 7.5'; hj.appendChild(kv);
+      const b = h('button', 'f-big ok', 'Ya quedó conectada'); b.type = 'button';
+      if (!e.lista) { b.disabled = true; b.style.opacity = '.5'; msg.textContent = 'Primero repara lo de arriba: no se conecta nada con fallas.'; }
+      b.onclick = () => {
+        const v = parseFloat(kv.value); plan.hechas[e.potId] = {fecha: new Date().toISOString(), quien: F.nombre() || ''};
+        if (!isNaN(v)) plan.hechas[e.potId].kv = v;
+        guardarPlan(); Cerco.aviso('Etapa ' + (i + 1) + ' hecha.', {duracion: 3000}); abrirEtapa(i, true);
+      };
+      acc.appendChild(b);
+    }
+    hj.append(acc, msg);
+    hj.appendChild(h('p', 'f-tip', 'El plan se guarda en este teléfono.'));
+    // el mapa muestra la etapa: lo desconectado en gris y solo sus potreros de color
+    PA.abrir(e.abrir); P.ver(e.potreros.map(x => x.p.id));
+    if (!sinMover && nueva) api.focusAt(nueva.c.x, nueva.c.y, Math.max(view.s, 1.6));
+    pintarPines(); pintarTarjeta();
+  }
+
   /* ---------- todo junto ---------- */
   function pintar() {
     if (FALLAS) api.ponerEfectos(efectos(pend()));
@@ -430,6 +585,7 @@ window.FALLAS_MAPA = function (api) {
   F.alCambiar(s => {
     est = s; todas = s.fallas;
     if (hoja === 'ver' && sel && !todas.find(f => f.id === sel)) cerrarHoja();
+    if (hoja === 'etapa' && etapaSel != null) { abrirEtapa(etapaSel, true); return; }
     pintar();
   });
   if (FALLAS) {

@@ -32,5 +32,11 @@
 /fallas-mapa.js
   Cache-Control: no-cache
 
+/potreros.js
+  Cache-Control: no-cache
+
+/plan.js
+  Cache-Control: no-cache
+
 /datos/cerco.json
   Cache-Control: no-cache

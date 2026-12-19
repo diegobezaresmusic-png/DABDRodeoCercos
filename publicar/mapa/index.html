@@ -17,6 +17,8 @@
 <script src="/nube.js"></script>
 <script src="/cerco.js"></script>
 <script src="/red-mapa.js"></script>
+<script src="/potreros.js"></script>
+<script src="/plan.js"></script>
 <script src="/fallas.js"></script>
 <script src="/fallas-mapa.js"></script>
 <style>
@@ -641,9 +643,38 @@ if(MODO==='fallas'){document.title='Fallas del Cerco';document.querySelector('.e
   document.querySelector('h1').textContent='Fallas del cerco';document.querySelector('.stats').hidden=true;
   $('mark').hidden=true;document.querySelector('.fixcard').hidden=true;$('hint').hidden=true;document.body.classList.add('f-modo');}
 function medir(ef){const prev=EFECTOS;EFECTOS=ef;const m=metrosVivos(solve(state.open,ef));EFECTOS=prev;return m;}
+/* ---------- potreros (herramientas/web/potreros.js): relleno de color, número y hectáreas ---------- */
+let POTAPI=null;   // para el plan por etapas (sección Fallas)
+if(window.Potreros&&(RED_USADA.net.potreros||[]).length){
+  const rn=RED_USADA.net,PC=Potreros.calcular(rn),est=Potreros.estado(rn,PC),vpg=$('vp');
+  const gPot=el('g',{id:'g-pot',style:'pointer-events:none'});vpg.insertBefore(gPot,$('g-road'));
+  const potImg=el('image',{href:Potreros.imagen(rn,PC,{alpha:60}),x:0,y:0,width:rn.size[0],height:rn.size[1],preserveAspectRatio:'none'},gPot);
+  POTAPI={est,ali:Potreros.alimentacion(rn,PC,NET),ver:ids=>potImg.setAttribute('href',Potreros.imagen(rn,PC,{alpha:ids?95:60,solo:ids?new Set(ids):null}))};
+  PC.pasos.forEach(g=>el('line',Object.assign({x1:g.a[0],y1:g.a[1],x2:g.b[0],y2:g.b[1],stroke:'#fff','stroke-width':1.6,'stroke-dasharray':'3 3','stroke-opacity':.85},NSS),gPot));
+  const gLab=el('g',{id:'g-potlab',style:'pointer-events:none'});vpg.insertBefore(gLab,$('g-pins'));
+  const ok=est.filter(e=>e.c&&!e.abierto&&!e.juntoCon);
+  const LARGAS=[],CORTAS=[];   // de lejos solo el número (para que no se encimen); de cerca número, hectáreas y nombre
+  const pill=(g,top,sub)=>{top=top.length>26?top.slice(0,25)+'…':top;const w=Math.max(26,top.length*8+16,sub.length*6.3+16),h=sub?35:22;
+    el('rect',{x:-w/2,y:-h/2,width:w,height:h,rx:6,fill:'rgba(10,14,12,.82)',stroke:'rgba(255,255,255,.7)','stroke-width':1},g);
+    const t1=el('text',{x:0,y:sub?-2.5:5,'text-anchor':'middle',style:'font:800 14px system-ui',fill:'#fff'},g);t1.textContent=top;
+    if(sub){const t2=el('text',{x:0,y:12,'text-anchor':'middle',style:'font:600 10.5px system-ui',fill:'#d8e0da'},g);t2.textContent=sub;}};
+  ok.forEach(e=>{const p=e.p,g=sym(e.c.x,e.c.y,'potlab',gLab);
+    const sub=Potreros.fmtHa(e.c.ha)+(p.tipo&&p.tipo!=='potrero'?' · '+Potreros.TIPO[p.tipo].nombre:'');
+    const gl=el('g',{},g),gc=el('g',{},g);pill(gl,Potreros.titulo(p),sub);pill(gc,String(p.n),'');LARGAS.push(gl);CORTAS.push(gc);});
+  ESCALAS.push(k=>{const cerca=1/k>=1.3;LARGAS.forEach(g=>g.style.display=cerca?'':'none');CORTAS.forEach(g=>g.style.display=cerca?'none':'');});
+  // tarjeta en el panel
+  const de=t=>ok.filter(e=>(e.p.tipo||'potrero')===t),ha=l=>l.reduce((s,e)=>s+e.c.ha,0);
+  const card=document.createElement('section');card.className='card';
+  card.innerHTML='<h2>Potreros</h2><p class="note" style="margin:0 0 10px"></p><button type="button" class="btn" id="pot-tog">Ocultar potreros</button>';
+  const pl=(n,a,b)=>n+' '+(n===1?a:b);card.querySelector('p').textContent=pl(de('potrero').length,'potrero','potreros')+' · '+Potreros.fmtHa(ha(de('potrero')))+(de('callejon').length?' · '+pl(de('callejon').length,'callejón','callejones'):'')+(de('corral').length?' · '+pl(de('corral').length,'corral','corrales'):'')+'. Se marcan en el editor, con el botón «Potreros».';
+  const pw=document.querySelector('.panel .power');(pw||document.querySelector('.panel').firstElementChild).after(card);
+  let potOn=true;card.querySelector('#pot-tog').onclick=e=>{potOn=!potOn;gPot.style.display=gLab.style.display=potOn?'':'none';e.currentTarget.textContent=potOn?'Ocultar potreros':'Mostrar potreros';};
+  applyView();
+}
 if(window.FALLAS_MAPA)FALLAS_MAPA({MODO,L,ALL,EN,NET,el,NS,NSS,ptsStr,fmtM,fmtKm,along,fullPts,toSvg,view,svg,$,drag,focusAt,CIRC_NAME,medir,vivas:ef=>solve(state.open,ef),
   ponerEfectos:ef=>{EFECTOS=ef;recompute();},alPintar:f=>{alPintar=f;render();},alEscalar:f=>ESCALAS.push(f),
-  reescalar:()=>ESCALAS.forEach(f=>f(SYM_K)),symK:()=>SYM_K});
+  reescalar:()=>ESCALAS.forEach(f=>f(SYM_K)),symK:()=>SYM_K,
+  plan:{pot:()=>POTAPI,abrir:ids=>{state.open=new Set(ids);recompute();},restaurar:()=>{state.open=new Set(NET.abiertos||[]);recompute();if(POTAPI)POTAPI.ver(null);}}});
 applyView();render();
 /* por detrás: si hay una versión más nueva del cerco se ofrece actualizar; si no hay respuesta, se avisa y se puede reintentar */
 const buscar=async(desdeVentana)=>{const lento=desdeVentana?0:setTimeout(()=>Cerco.aviso('Buscando cambios…',{cargando:true}),600);

@@ -9,13 +9,17 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / 'publicar'
+# --local: arma una copia en local/ SIN nube (nada se lee ni se guarda en Supabase), para probar antes de publicar
+LOCAL = '--local' in __import__('sys').argv
+if LOCAL:
+    SALIDA = RAIZ / 'local'
 NOMBRE = 'Cerco del Rancho'
 COLOR = '#15201A'
 
 APPS = {
-    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/red-mapa.js', '/fallas.js', '/fallas-mapa.js']},
-    'fallas': {'titulo': 'Fallas del Cerco', 'scripts': ['/red-mapa.js', '/fallas.js', '/fallas-mapa.js']},
-    'editor': {'titulo': 'Editor del Cerco', 'scripts': []},
+    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']},
+    'fallas': {'titulo': 'Fallas del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']},
+    'editor': {'titulo': 'Editor del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js']},
 }
 
 
@@ -192,6 +196,12 @@ HEADERS = '''/*
 /fallas-mapa.js
   Cache-Control: no-cache
 
+/potreros.js
+  Cache-Control: no-cache
+
+/plan.js
+  Cache-Control: no-cache
+
 /datos/cerco.json
   Cache-Control: no-cache
 '''
@@ -350,8 +360,10 @@ def con_splash(html):
 
 def main():
     from construir import paginas, cerco_de_la_nube
-    anterior = SALIDA / 'datos' / 'cerco.json'
-    cerco = cerco_de_la_nube() or (json.loads(anterior.read_text(encoding='utf-8')) if anterior.exists() else None)
+    anterior = RAIZ / 'publicar' / 'datos' / 'cerco.json'
+    if LOCAL and (RAIZ / 'local-cerco.json').exists():   # para probar con otro cerco (no se sube)
+        anterior = RAIZ / 'local-cerco.json'
+    cerco = (None if LOCAL else cerco_de_la_nube()) or (json.loads(anterior.read_text(encoding='utf-8')) if anterior.exists() else None)
     if not cerco:
         raise SystemExit('No hay cerco: ni en la nube ni en una publicación anterior.')
     if SALIDA.exists():
@@ -363,11 +375,11 @@ def main():
     (SALIDA / 'datos').mkdir()
     (SALIDA / 'datos' / 'cerco.json').write_text(json.dumps(cerco, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     shutil.copy2(RAIZ / 'fuente' / 'rancho.jpg', SALIDA / 'datos' / 'rancho.jpg')
-    for js in ('cerco.js', 'nube.js', 'fallas.js'):
+    for js in ('cerco.js', 'nube.js', 'fallas.js', 'potreros.js', 'plan.js'):
         shutil.copy2(RAIZ / 'herramientas' / 'web' / js, SALIDA / js)
     for js in ('red-mapa.js', 'fallas-mapa.js'):
         shutil.copy2(RAIZ / 'fuente' / js, SALIDA / js)
-    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/red-mapa.js', '/fallas.js', '/fallas-mapa.js']
+    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']
 
     for app, html in paginas().items():
         cfg = APPS[app]
@@ -382,6 +394,8 @@ def main():
     if 'service_role' in json.dumps(cfg) or str(cfg.get('clave', '')).startswith('sb_secret_'):
         raise SystemExit('config.nube.json tiene una clave secreta. Usa solo la clave publica (anon / publishable).')
     cfg = {k: cfg[k] for k in ('url', 'clave', 'proyecto') if cfg.get(k)}
+    if LOCAL:
+        cfg = {}   # prueba local: sin nube
     (SALIDA / 'config.js').write_text('window.CERCO_NUBE = ' + json.dumps(cfg) + ';\n', encoding='utf-8')
     archivos += ['/config.js', '/nube.js']
     iconos(SALIDA / 'iconos')
@@ -414,8 +428,15 @@ def main():
             h.update(p.relative_to(SALIDA).as_posix().encode()); h.update(p.read_bytes())
     sw = SW.replace('__VERSION__', h.hexdigest()[:12]).replace('__PRECARGA__', json.dumps(archivos))
     (SALIDA / 'sw.js').write_text(sw, encoding='utf-8')
+    if LOCAL:   # en la prueba local nada se guarda en caché: siempre se ve lo último
+        (SALIDA / 'sw.js').write_text("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.registration.unregister()));\n", encoding='utf-8')
 
     total = sum(p.stat().st_size for p in SALIDA.rglob('*') if p.is_file())
+    if LOCAL:   # prueba local: que el navegador no use una copia vieja de los scripts
+        import re, time
+        v = str(int(time.time()))
+        for f in SALIDA.rglob('index.html'):
+            f.write_text(re.sub(r'(src="/[\w.-]+\.js)"', r'\1?v=' + v + '"', f.read_text(encoding='utf-8')), encoding='utf-8')
     print(f'publicar/ listo: {len(archivos)} recursos precargados, {total/1024:.0f} KB en total, nube ' + ('configurada' if cfg.get('url') else 'SIN configurar (solo telefono)'))
 
 
