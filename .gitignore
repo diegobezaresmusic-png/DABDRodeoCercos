@@ -9,3 +9,7 @@ desktop.ini
 
 # Respaldos de los datos del cerco (solo en esta PC)
 respaldos/
+
+# Prueba local (python herramientas/publicar.py --local)
+local/
+local-cerco.json
