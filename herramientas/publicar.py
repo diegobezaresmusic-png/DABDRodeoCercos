@@ -437,7 +437,7 @@ def main():
         v = str(int(time.time()))
         for f in SALIDA.rglob('index.html'):
             f.write_text(re.sub(r'(src="/[\w.-]+\.js)"', r'\1?v=' + v + '"', f.read_text(encoding='utf-8')), encoding='utf-8')
-    print(f'publicar/ listo: {len(archivos)} recursos precargados, {total/1024:.0f} KB en total, nube ' + ('configurada' if cfg.get('url') else 'SIN configurar (solo telefono)'))
+    print(f'{SALIDA.name}/ listo: {len(archivos)} recursos precargados, {total/1024:.0f} KB en total, nube ' + ('configurada' if cfg.get('url') else 'SIN configurar (solo telefono)'))
 
 
 if __name__ == '__main__':

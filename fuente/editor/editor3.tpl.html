@@ -412,6 +412,7 @@ const drawPts = w => w.pts;
 function endMark(w) { const L = plen(w.pts); return pointAt(w.pts, GAP.has(w.id) ? L - Math.min((4.8 * symF() + 1.5) / view.k, L * 0.3) : L); }
 const endPt = w => endMark(w);
 function render() {
+  ALI = null;   // la alimentación se calcula una vez por dibujo
   SOL = solve(net);
   GAP = new Set(autoEnds().filter(w => w.kind !== 'cable' && tipTouch(w)).map(w => w.id));
   gWire.textContent = '';
@@ -437,7 +438,7 @@ function render() {
   renderSyms(); renderStats(); renderUndo(); updateTools();
 }
 /* ---------- potreros (la cubeta: herramientas/web/potreros.js) ---------- */
-let POT = null, potT = 0;
+let POT = null, potT = 0, potDib = null;   // potDib: el cálculo con el que se dibujaron las líneas de «paso abierto»
 const potList = () => net.potreros || [];
 const POTR = id => potList().find(p => p.id === id);
 function potCalc() { POT = window.Potreros ? Potreros.calcular(net) : null; return POT; }
@@ -448,10 +449,10 @@ function updatePot() {   // el relleno es una imagen: se rehace solo cuando camb
   im.setAttribute('href', Potreros.imagen(net, c, {sel: sel && sel.t === 'pot' ? sel.id : ''}));
   im.setAttribute('width', Wd); im.setAttribute('height', Hd); im.removeAttribute('hidden');
 }
-function schedPot() { clearTimeout(potT); potT = setTimeout(() => { updatePot(); scheduleSyms(); }, ptrs.size ? 260 : 0); }
+function schedPot() { clearTimeout(potT); potT = setTimeout(() => { updatePot(); if (V('pot') && POT && POT !== potDib) render(); else scheduleSyms(); }, ptrs.size ? 260 : 0); }
 function drawPotLines() {
   if (!V('pot') || !window.Potreros) return;
-  const c = POT || potCalc();
+  const c = POT || potCalc(); potDib = c;
   if (sel && sel.t === 'pot') {
     const r = aliDe(sel.id);
     if (r) {
@@ -489,10 +490,14 @@ function potLabels(g0, inV) {   // número y hectáreas de cada potrero, en lo m
     if (sub) { const t2 = el('text', {x: 0, y: 13, 'text-anchor': 'middle', style: 'font:600 11px system-ui', fill: '#d8e0da'}, g); t2.textContent = sub; }
   });
 }
+let ALI = null;
 function potAli() {   // paso 2: qué le da corriente a cada potrero (herramientas/web/potreros.js → alimentacion)
   if (typeof RED_MAPA === 'undefined' || !window.Potreros) return null;
-  const NETm = RED_MAPA.convertir(net), c = POT || potCalc();
-  return {NET: NETm, res: Potreros.alimentacion(net, c, NETm), SW: Object.fromEntries(NETm.switches.map(s => [s.id, s])), EN: Object.fromEntries(NETm.energizers.map(e => [e.id, e]))};
+  const c0 = POT || potCalc();
+  if (ALI && ALI.calc === c0) return ALI.v;
+  const NETm = RED_MAPA.convertir(net), c = c0;
+  const v = {NET: NETm, res: Potreros.alimentacion(net, c, NETm), SW: Object.fromEntries(NETm.switches.map(s => [s.id, s])), EN: Object.fromEntries(NETm.energizers.map(e => [e.id, e]))};
+  ALI = {calc: c0, v}; return v;
 }
 function aliDe(potId) {   // la alimentación del potrero elegido (o null)
   const p = POTR(potId); if (!p) return null;
@@ -507,7 +512,7 @@ function potCorrienteHTML(potId) {
   const partes = [r.vivoM ? `<b style="color:#5BE37D">${fmt(r.vivoM)}</b> con corriente` : '', r.muertoM ? `<b style="color:#FF7A70">${fmt(r.muertoM)}</b> sin corriente` : '', r.barbM ? `${fmt(r.barbM)} de púas` : ''].filter(Boolean).join(' · ');
   const ult = en => { const l = r.porEn[en]; return l.length ? l[l.length - 1] : null; };
   const sws = r.en.map(en => { const id = ult(en), sw = id && r.A.SW[id];
-    return `<span style="display:block;margin-top:3px">${r.en.length > 1 ? esc(r.A.EN[en] ? r.A.EN[en].name : en) + ': ' : ''}${id ? `<button type="button" class="swlink${r.abiertos.includes(id) ? ' off' : ''}" data-sw="${id}" title="Ver el switch en el mapa">${id}</button> ${esc(sw ? sw.name : '')}` : 'directo del energizador, sin switches'}</span>`; }).join('');
+    return `<span style="display:block;margin-top:3px">${r.en.length > 1 ? esc(r.A.EN[en] ? r.A.EN[en].name : en) + ': ' : ''}${id ? `<button type="button" class="swlink${r.abiertos.includes(id) ? ' off' : ''}" data-sw="${esc(id)}" title="Ver el switch en el mapa">${esc(id)}</button> ${esc(sw ? sw.name : '')}` : 'directo del energizador, sin switches'}</span>`; }).join('');
   return `<div class="potcor">
     <p><span class="k">Corriente</span>${r.en.length ? esc(nom) : '<b style="color:#FF7A70">Ningún alambre con corriente lo toca</b>'}</p>
     <p><span class="k">Alrededor</span>${partes || 'sin alambre'}${tot ? ` <small>(${fmt(tot)} en total)</small>` : ''}</p>
@@ -1232,13 +1237,13 @@ function renderDock() {
     return;
   }
   if (mode === 'rename') {
-    const cur = ctx.t === 'pot' ? (POTR(ctx.id).nombre || '') : ctx.t === 'e' ? EN(ctx.id).name : ctx.t === 'w' ? W(ctx.id).name : PT(ctx.id).name;
+    const cur = ctx.t === 'e' ? EN(ctx.id).name : ctx.t === 'w' ? W(ctx.id).name : PT(ctx.id).name;
     H(`${head('rename', 'Cambiar nombre', cur || 'Sin nombre', false)}
       <input type="text" id="nm" value="${esc(cur)}" aria-label="Nombre nuevo" autocomplete="off">
       <div class="btns"><button class="b ghost" id="cancel" type="button">Cancelar</button><button class="b pri huge" id="ok" type="button">${IC.check}Guardar</button></div>`);
     const back = () => { sel = {t: ctx.t, id: ctx.id}; setMode('select'); };
     on('cancel', back);
-    on('ok', () => { const v = $('nm').value.trim(); if (ctx.t === 'pot') { if (v !== cur) change(() => POTR(ctx.id).nombre = v); back(); return; } if (v && v !== cur) change(() => { if (ctx.t === 'e') EN(ctx.id).name = v; else if (ctx.t === 'w') W(ctx.id).name = v; else { const q = PT(ctx.id); (q.grp ? net.parts.filter(o => o.grp === q.grp) : [q]).forEach(o => o.name = v); } }); back(); });
+    on('ok', () => { const v = $('nm').value.trim(); if (v && v !== cur) change(() => { if (ctx.t === 'e') EN(ctx.id).name = v; else if (ctx.t === 'w') W(ctx.id).name = v; else { const q = PT(ctx.id); (q.grp ? net.parts.filter(o => o.grp === q.grp) : [q]).forEach(o => o.name = v); } }); back(); });
     setTimeout(() => { const i = $('nm'); if (i) { i.focus(); i.select(); } }, 60);
     return;
   }
@@ -1258,7 +1263,7 @@ function renderSelect() {
         : `<span class="pill on">${Potreros.fmtHa(e.c.ha)}</span>${potCorrienteHTML(p.id)}`}
       <div class="tipos" role="group" aria-label="Qué es">${Potreros.TIPOS.map(t => `<button class="chip" type="button" data-tipo="${t.id}" aria-pressed="${t.id === tipo}">${t.nombre}</button>`).join('')}</div>
       <div class="list">
-        ${li('a-name', 'rename', 'Cambiar número o nombre', p.nombre ? 'Ahora: ' + esc(Potreros.titulo(p)) : 'Número ' + p.n + ', sin nombre')}
+        ${li('a-name', 'rename', 'Cambiar número o nombre', p.nombre ? 'Ahora: ' + Potreros.titulo(p) : 'Número ' + p.n + ', sin nombre')}
         ${li('a-del', 'trash', 'Quitar este potrero', 'Los alambres no cambian', true)}
       </div>`);
     on('dx', close);
@@ -1490,7 +1495,7 @@ function updateTools() {
 }
 $('tAdd').onclick = () => openPop('add');
 $('tFilter').onclick = () => openPop('filter');
-$('tPot').onclick = () => openPop('pot');
+if (window.Potreros) $('tPot').onclick = () => openPop('pot'); else $('tPot').hidden = true;   // sin potreros.js no se ofrece
 document.addEventListener('pointerdown', e => { if (popKind && !pop.contains(e.target) && !e.target.closest('#tools2')) closePop(); });
 
 /* ---------- preguntas de Claude, una por una ---------- */

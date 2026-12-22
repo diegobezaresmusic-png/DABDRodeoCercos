@@ -487,7 +487,7 @@ window.FALLAS_MAPA = function (api) {
         const tx = h('span'); tx.appendChild(h('b', null, tituloDe(P, e.potId))); tx.appendChild(h('small', null, s.txt));
         r.append(num, tx, h('span', 'f-mini', '›')); r.onclick = () => abrirEtapa(i);
         const mv = (txt, lab, dis, fn) => { const b = h('button', 'f-mv', txt); b.type = 'button'; b.setAttribute('aria-label', lab); b.disabled = dis; b.onclick = fn; return b; };
-        const mover = d => { const o = plan.orden, j = o.indexOf(e.potId); [o[j], o[j + d]] = [o[j + d], o[j]]; guardarPlan(); if (etapaSel != null) cerrarHoja(); else pintar(); };
+        const mover = d => { const o = plan.orden, j = o.indexOf(e.potId), k = o.indexOf(ets[i + d].potId); [o[j], o[k]] = [o[k], o[j]]; guardarPlan(); if (etapaSel != null) cerrarHoja(); else pintar(); };
         fila.append(r, mv('↑', 'Subir', i === 0, () => mover(-1)), mv('↓', 'Bajar', i === ets.length - 1, () => mover(1)),
           mv('✕', 'Quitar del plan', false, () => { plan.orden = plan.orden.filter(x => x !== e.potId); delete plan.hechas[e.potId]; guardarPlan(); if (etapaSel != null) cerrarHoja(); else pintar(); }));
         li.appendChild(fila); ul.appendChild(li);
@@ -516,6 +516,7 @@ window.FALLAS_MAPA = function (api) {
     r.append(ic, tx, h('span', 'f-mini', '#' + f.n)); r.onclick = () => abrirVer(f.id, true);
     const li = h('li'); li.appendChild(r); return li;
   }
+  let kvEscrito = {};
   function abrirEtapa(i, sinMover) {
     const C = calcPlan(), e = C && C.ets[i]; if (!e) { cerrarHoja(); return; }
     if (marcando) ponerMarcando(false);
@@ -560,12 +561,16 @@ window.FALLAS_MAPA = function (api) {
     } else {
       hj.appendChild(h('label', 'f-lbl', 'Lectura del medidor al conectar, en kV (opcional)'));
       const kv = h('input'); kv.type = 'number'; kv.inputMode = 'decimal'; kv.min = '0'; kv.max = '20'; kv.step = '0.1'; kv.placeholder = 'Ej: 7.5'; hj.appendChild(kv);
+      if (kvEscrito.pot === e.potId) kv.value = kvEscrito.v;   // si llegan cambios mientras escribes, no se pierde
+      kv.oninput = () => { kvEscrito = {pot: e.potId, v: kv.value}; };
       const b = h('button', 'f-big ok', 'Ya quedó conectada'); b.type = 'button';
-      if (!e.lista) { b.disabled = true; b.style.opacity = '.5'; msg.textContent = 'Primero repara lo de arriba: no se conecta nada con fallas.'; }
+      const antes = C.ets.findIndex((x, j) => j < i && !x.hecha);
+      if (antes >= 0) { b.disabled = true; b.style.opacity = '.5'; msg.textContent = 'Primero termina la etapa ' + (antes + 1) + ': las etapas van en orden.'; }
+      else if (!e.lista) { b.disabled = true; b.style.opacity = '.5'; msg.textContent = 'Primero repara lo de arriba: no se conecta nada con fallas.'; }
       b.onclick = () => {
         const v = parseFloat(kv.value); plan.hechas[e.potId] = {fecha: new Date().toISOString(), quien: F.nombre() || ''};
         if (!isNaN(v)) plan.hechas[e.potId].kv = v;
-        guardarPlan(); Cerco.aviso('Etapa ' + (i + 1) + ' hecha.', {duracion: 3000}); abrirEtapa(i, true);
+        kvEscrito = {}; guardarPlan(); Cerco.aviso('Etapa ' + (i + 1) + ' hecha.', {duracion: 3000}); abrirEtapa(i, true);
       };
       acc.appendChild(b);
     }

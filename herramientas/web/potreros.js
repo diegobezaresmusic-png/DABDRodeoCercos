@@ -79,7 +79,7 @@
   /* ---------- la cubeta ---------- */
   let cache = null;
   function firma(net) {
-    return JSON.stringify([net.size, net.wires.map(w => [w.kind, w.egate ? 1 : 0, w.pts]), net.parts.filter(q => q.type === 'gate').map(q => [q.a, q.b])]);
+    return JSON.stringify([net.size, net.mpp, net.wires.map(w => [w.kind, w.egate ? 1 : 0, w.pts]), net.parts.filter(q => q.type === 'gate').map(q => [q.a, q.b])]);
   }
   function calcular(net) {
     const f = firma(net);

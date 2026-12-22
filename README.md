@@ -23,6 +23,8 @@ La foto también es una sola: `publicar/datos/rancho.jpg`.
 | `fuente/fallas-mapa.js` | Sección **Fallas** (`/fallas/`, la misma página del mapa en otro modo): reportar, ver qué se queda sin corriente, marcar reparada. En `/mapa/` solo pone los pines. |
 | `herramientas/web/fallas.js` | Datos de las fallas: colección `fallas` y fotos aparte en `fotos`. Guarda primero en el teléfono y sube solo cuando hay señal. |
 | `fuente/rancho.jpg` | La foto del rancho, única para todas las secciones. |
+| `herramientas/web/potreros.js` | Potreros: la cubeta que rellena hasta los alambres (huecos de menos de 10 m se cierran solos), hectáreas y qué le da corriente a cada uno. Del potrero solo se guarda número, nombre, tipo y el punto tocado, dentro de `cerco/red`; lo demás se calcula. |
+| `herramientas/web/plan.js` | Plan por etapas (pestaña **Plan** de Fallas). **Se guarda solo en el teléfono** (`cerco-plan-v1`): no sube a la nube ni entra en los respaldos. |
 | `herramientas/web/cerco.js` | Cómo se carga y guarda el cerco: la fuente única. |
 | `herramientas/web/nube.js` | Conexión con Supabase (sesión y base de datos). |
 | `herramientas/construir.py` | Arma las páginas y lee el cerco actual de la nube. |
@@ -30,6 +32,7 @@ La foto también es una sola: `publicar/datos/rancho.jpg`.
 | `herramientas/sb.py` | Administra el Supabase de este proyecto con el token de `.env`. |
 | `herramientas/respaldo.py` | Respaldos de los datos del cerco (ver abajo). |
 | `publicar/` | **Lo que sube Cloudflare.** Se genera; no editar a mano. |
+| `local/`, `local-cerco.json` | Prueba local (ver abajo). No se suben a GitHub. |
 | `supabase/` | Tablas, permisos y alta del dueño. |
 | `.env` | Token de Supabase y contraseña de la base. **No se sube a GitHub.** |
 
@@ -40,6 +43,16 @@ python herramientas/publicar.py
 ```
 
 Luego haz commit y push. Cloudflare publica solo en uno o dos minutos. `wrangler.jsonc` le indica que publique la carpeta `publicar/`.
+
+### Probar antes de publicar (sin nube)
+
+```powershell
+python herramientas/publicar.py --local
+```
+
+Arma `local/` sin conexión a Supabase: nada se lee ni se guarda en la nube, y el navegador siempre ve lo último (sin caché).
+Se abre con el servidor `local` de `.claude/launch.json` en http://localhost:8768/. Usa el cerco de `publicar/datos/cerco.json`,
+o el de `local-cerco.json` si existe (para probar con otro cerco).
 
 ## Configuración inicial (una sola vez)
 
@@ -92,3 +105,6 @@ python herramientas/respaldo.py restaurar 2026-11-21_1916_cerco-bueno-antes-de-p
 
 `restaurar` sube solo el cerco; con `--todo` deja la nube exactamente como en el respaldo (borra correcciones nuevas).
 Antes de restaurar guarda solo un respaldo `antes-de-restaurar`, así se puede deshacer.
+
+**Ojo con los potreros:** viven dentro de `cerco/red`. Restaurar un respaldo de antes de marcarlos los borra.
+Haz un respaldo antes del primer «Encontrar todos» con el cerco real (`guardar antes-de-potreros`).

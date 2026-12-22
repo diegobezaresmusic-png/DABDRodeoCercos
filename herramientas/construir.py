@@ -3,8 +3,9 @@
 #   nube (Supabase, cerco/red)  ->  /datos/cerco.json (copia al publicar)  ->  copia única en el dispositivo
 # y la misma foto (/datos/rancho.jpg).
 #
-#   mapa   = fuente/template2.html   (+ /red-mapa.js, que pasa la red al formato del mapa)
-#   editor = fuente/editor/editor3.tpl.html
+#   mapa y fallas = fuente/template2.html   (+ /red-mapa.js, /potreros.js, /plan.js, /fallas.js, /fallas-mapa.js)
+#   editor        = fuente/editor/editor3.tpl.html   (+ /red-mapa.js, /potreros.js)
+# Los scripts de cada página están en APPS de publicar.py.
 # Lo usa publicar.py.
 import json
 from pathlib import Path
