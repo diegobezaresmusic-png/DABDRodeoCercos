@@ -535,7 +535,7 @@ function renderNotes(){fixList.replaceChildren();
     li.append(tag,tx,acts);fixList.appendChild(li);});
   drawPins();}
 function statusIdle(){if(Date.now()<statusHold)return;const pend=notes.filter(n=>n.estado!=='resuelto').length;
-  const where=LOCAL?' Guardadas solo en este dispositivo: inicia sesión para guardarlas en la nube.':'';
+  const where=LOCAL?' Guardadas solo en este dispositivo: no hay conexión con la nube.':'';
   fixStatus.textContent=notes.length?`${notes.length} ${notes.length===1?'corrección':'correcciones'}${pend!==notes.length?` · ${pend} pendientes`:''}.${where}`:'Aún no hay correcciones. Toca «Marcar corrección» y luego el lugar del mapa.';}
 /* respaldo local con la misma forma que la base de datos */
 function localStore(){const KEY='cerco-correcciones-v1';let docs={},subs=[],seq=0;

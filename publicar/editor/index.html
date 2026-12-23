@@ -2019,10 +2019,10 @@ async function sincronizar(desdeVentana) {   // devuelve true si hubo respuesta
       setSave('Sin respuesta', 'warn'); Cerco.aviso(null);
       return sinRespuesta('No se pudo conectar con el servidor. Tus cambios se siguen guardando en este dispositivo.');
     }
-    if (!n) {   // sin sesión: solo se revisa si se publicó una versión más nueva
+    if (!n) {   // sin nube: solo se revisa si se publicó una versión más nueva
       const r = await Cerco.buscarCambios({net, base: SYNC}, null);
       if (r.nueva) aplicarRemota(r.nueva);
-      setSave(Cerco.pendientes(Cerco.leerLocal()) ? 'Guardado en el teléfono' : 'Sin sesión', 'warn');
+      setSave(Cerco.pendientes(Cerco.leerLocal()) ? 'Guardado en el teléfono' : 'Solo en el teléfono', 'warn');
       Cerco.aviso(null);
       return r.error ? sinRespuesta('No se pudo revisar si hay cambios en el cerco. Mientras tanto se muestra la última versión guardada.') : true;
     }

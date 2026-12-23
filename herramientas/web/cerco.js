@@ -1,7 +1,7 @@
 // Fuente única del cerco para TODAS las secciones (mapa y editor).
 //
 //   1. La nube (Supabase, doc cerco/red) es la verdad.
-//   2. /datos/cerco.json es la copia de la nube al momento de publicar: la usa quien no tiene sesión o no tiene señal.
+//   2. /datos/cerco.json es la copia de la nube al momento de publicar: la usa quien abre sin señal.
 //   3. En el dispositivo hay UNA sola copia (localStorage "cerco-red"), compartida por mapa y editor.
 //      Recuerda de qué versión de la nube salió ("base"), para que una copia vieja nunca tape una más nueva.
 //
@@ -21,7 +21,7 @@
   }
   const pendientes = l => !!l && (l.savedAt || 0) > (l.base || 0) + 1;   // editada aquí después de su última sincronización
   function respaldar(l) { try { localStorage.setItem(RESPALDO, JSON.stringify(l)); } catch (e) {} }
-  const haySesion = () => { try { return !!localStorage.getItem('cerco-sesion'); } catch (e) { return false; } };
+  const haySesion = () => !!(window.CercoNube && window.CercoNube.configurada);   // por ahora no hay inicio de sesión: con nube configurada, se espera la nube
 
   /* ---------- avisos en pantalla (los mismos en todas las secciones) ---------- */
   const CSS = `.cz-capa{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;background:rgba(5,9,7,.86);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#EEF2EC;animation:cz-aparece .18s ease-out}
@@ -124,7 +124,7 @@
     } catch (e) { return null; } finally { clearTimeout(t); }
   }
   const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), ms))]);
-  // {doc, remota} con sesión; null sin sesión; {error} si hay sesión pero no hubo respuesta
+  // {doc, remota} con nube; null sin nube configurada; {error} si hay nube pero no hubo respuesta
   async function nube() {
     try {
       const use = window.claude && window.claude.use ? window.claude.use('db') : null;

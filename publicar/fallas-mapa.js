@@ -225,7 +225,7 @@ window.FALLAS_MAPA = function (api) {
     cont.appendChild(r);
   }
   function textoSync() {
-    if (est.sinSesion) return {t: 'Sin sesión: las fallas se guardan solo en este teléfono. Inicia sesión en el inicio para compartirlas.', alerta: true};
+    if (est.sinSesion) return {t: 'Sin nube: las fallas se guardan solo en este teléfono.', alerta: true};
     if (est.porSubir) return {t: (est.porSubir === 1 ? '1 cambio por subir' : est.porSubir + ' cambios por subir') + ': se suben solos cuando haya señal.', alerta: true};
     if (est.errorNube) return {t: 'Sin conexión: se muestran las fallas guardadas en este teléfono.', alerta: true};
     return est.enNube ? {t: 'Al día con la nube.', alerta: false} : {t: 'Conectando…', alerta: false};

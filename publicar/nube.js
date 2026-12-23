@@ -2,7 +2,9 @@
 //
 // El mapa y el editor ya saben guardar en una "base compartida" a través de window.claude.use('db')
 // (la interfaz de Artifacts de Claude). Este archivo ofrece esa misma interfaz, pero con Supabase.
-// Sin configuración (config.js vacío), o sin sesión iniciada, no hace nada y la app guarda en el teléfono.
+// Sin configuración (config.js vacío) no hace nada y la app guarda en el teléfono.
+// POR AHORA SIN INICIO DE SESIÓN (pruebas, un solo rancho): se conecta con la clave pública.
+// Ver supabase/migrations/20261222000000_sin_sesion.sql. Para volver a pedir sesión, ver el historial de git de este archivo.
 (() => {
   'use strict';
   const cfg = window.CERCO_NUBE || {};
@@ -35,11 +37,11 @@
     if (cfg.proyecto) return cfg.proyecto;
     const guardado = localStorage.getItem('cerco-proyecto');
     if (guardado) return guardado;
-    const { data, error } = await sb.from('miembros').select('proyecto_id').limit(1).maybeSingle();
+    const { data, error } = await sb.from('proyectos').select('id').order('creado_en').limit(1).maybeSingle();   // un solo rancho
     if (error) throw error;
-    if (!data) throw new Error('Tu cuenta no tiene acceso a ningún proyecto todavía.');
-    try { localStorage.setItem('cerco-proyecto', data.proyecto_id); } catch (e) {}
-    return data.proyecto_id;
+    if (!data) throw new Error('No hay ningún rancho en la base todavía.');
+    try { localStorage.setItem('cerco-proyecto', data.id); } catch (e) {}
+    return data.id;
   }
 
   const nuevoId = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -92,44 +94,10 @@
   async function conectar() {
     const sb = await obtenerCliente();
     if (!sb) return null;
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { avisarSinSesion(); return null; }
     return crearDb(sb, await proyectoDe(sb));
   }
 
-  function avisarSinSesion() {
-    if (location.pathname === '/' || sessionStorage.getItem('cerco-aviso')) return;
-    try { sessionStorage.setItem('cerco-aviso', '1'); } catch (e) {}
-    const d = document.createElement('div');
-    d.setAttribute('role', 'status');
-    d.style.cssText = 'position:fixed;z-index:9999;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);' +
-      'max-width:min(92vw,420px);padding:10px 14px;border-radius:12px;background:#15201A;color:#EEF2EC;font:14px/1.35 system-ui,sans-serif;' +
-      'box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';
-    d.innerHTML = '<span>Sin sesión: los cambios se guardan solo en este dispositivo. <a href="/" style="color:#FFC93C">Iniciar sesión</a></span>' +
-      '<button type="button" aria-label="Cerrar" style="border:0;background:none;color:inherit;font-size:20px;cursor:pointer">×</button>';
-    d.querySelector('button').onclick = () => d.remove();
-    const poner = () => document.body.appendChild(d);
-    document.body ? poner() : addEventListener('DOMContentLoaded', poner);
-    setTimeout(() => d.remove(), 12000);
-  }
-
-  // Para la pantalla de inicio: iniciar y cerrar sesión.
-  window.CercoNube = {
-    configurada,
-    async sesion() { const sb = await obtenerCliente(); if (!sb) return null; return (await sb.auth.getSession()).data.session; },
-    async entrar(correo, clave) {
-      const sb = await obtenerCliente();
-      const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave });
-      if (error) throw error;
-      try { localStorage.removeItem('cerco-proyecto'); } catch (e) {}
-      await proyectoDe(sb);
-    },
-    async salir() {
-      const sb = await obtenerCliente();
-      if (sb) await sb.auth.signOut();
-      try { localStorage.removeItem('cerco-proyecto'); } catch (e) {}
-    },
-  };
+  window.CercoNube = { configurada };
 
   if (configurada) {
     let promesa = null;

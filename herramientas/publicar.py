@@ -93,14 +93,6 @@ a.op strong{{display:flex;align-items:center;gap:8px}}
 .badge{{font:700 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:99px;background:#D3261E;color:#fff}}
 a.op:focus-visible{{outline:3px solid var(--accent);outline-offset:3px}}
 #instalar{{font-size:14px}}
-.cuenta{{border-top:1px solid var(--rule);padding-top:14px;display:grid;gap:10px}}
-.cuenta h2{{margin:0;font-size:16px}}
-.cuenta form{{display:grid;gap:8px}}
-.cuenta input{{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--fg)}}
-.cuenta button{{font:600 16px system-ui,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);cursor:pointer}}
-.cuenta button.pri{{background:var(--accent);color:var(--accent-fg);border-color:transparent}}
-.cuenta .err{{color:#D3261B}}
-@media (prefers-color-scheme:dark){{.cuenta .err{{color:#FF6B5E}}}}
 </style>
 <script src="/config.js"></script>
 <script src="/nube.js"></script>
@@ -114,17 +106,6 @@ a.op:focus-visible{{outline:3px solid var(--accent);outline-offset:3px}}
   <a class="op" href="/fallas/"><strong>Fallas <b class="badge" id="n-fallas" hidden></b></strong><span>Reportar, ver qué se queda sin corriente y marcar reparadas.</span></a>
   <a class="op" href="/editor/"><strong>Editar el cerco</strong><span>Mover tramos, puertas y energizadores.</span></a>
   <p id="instalar"></p>
-  <section class="cuenta" id="cuenta" hidden>
-    <h2>Sincronizar entre dispositivos</h2>
-    <p id="c-estado">Revisando…</p>
-    <form id="c-form" hidden>
-      <input id="c-correo" type="email" autocomplete="username" placeholder="Correo" required>
-      <input id="c-clave" type="password" autocomplete="current-password" placeholder="Contraseña" required>
-      <button class="pri" type="submit">Iniciar sesión</button>
-      <p class="err" id="c-err" role="alert"></p>
-    </form>
-    <button type="button" id="c-salir" hidden>Cerrar sesión</button>
-  </section>
 </main>
 <script>
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -138,24 +119,6 @@ if (window.Fallas) Fallas.alCambiar(s => {{
   const n = s.fallas.filter(f => f.estado !== 'reparada').length, b = document.getElementById('n-fallas');
   b.hidden = !n; b.textContent = n + (n === 1 ? ' pendiente' : ' pendientes');
 }});
-(async () => {{
-  const N = window.CercoNube; if (!N || !N.configurada) return;
-  const $ = id => document.getElementById(id);
-  $('cuenta').hidden = false;
-  const pintar = async () => {{
-    let s = null; try {{ s = await N.sesion(); }} catch (e) {{ $('c-estado').textContent = 'Sin conexión. Puedes usar la app; se guardará en este dispositivo.'; return; }}
-    $('c-form').hidden = !!s; $('c-salir').hidden = !s;
-    $('c-estado').textContent = s ? 'Sesión iniciada como ' + s.user.email + '. Tus cambios se guardan en la nube.' : 'Sin sesión: los cambios se guardan solo en este dispositivo.';
-  }};
-  $('c-form').addEventListener('submit', async e => {{
-    e.preventDefault(); $('c-err').textContent = '';
-    try {{ await N.entrar($('c-correo').value.trim(), $('c-clave').value); $('c-clave').value = ''; }}
-    catch (err) {{ $('c-err').textContent = /Invalid login/i.test(err.message) ? 'Correo o contraseña incorrectos.' : (err.message || 'No se pudo iniciar sesión.'); }}
-    pintar();
-  }});
-  $('c-salir').addEventListener('click', async () => {{ await N.salir(); pintar(); }});
-  pintar();
-}})();
 </script>
 </body>
 </html>

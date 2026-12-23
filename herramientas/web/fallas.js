@@ -67,7 +67,7 @@
         const use = window.claude && window.claude.use ? window.claude.use('db') : null;
         db = use ? await Promise.race([use, new Promise(r => setTimeout(() => r(null), LIMITE))]) : null;
       } catch (e) { db = null; }
-      let hay = false; try { hay = !!localStorage.getItem('cerco-sesion'); } catch (e) {}
+      const hay = !!(window.CercoNube && window.CercoNube.configurada);   // por ahora no hay inicio de sesión
       sinSesion = !db && !hay;
       if (!db) { errorNube = hay ? 'sin respuesta' : null; avisar(); conectando = null; return null; }
       enNube = true; errorNube = null;
