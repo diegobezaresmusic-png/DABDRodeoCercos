@@ -75,42 +75,60 @@ INICIO = f'''<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cerco">
 <style>
-:root{{--bg:#EEF2EE;--panel:#fff;--fg:#15201A;--muted:#55645A;--rule:#CBD5CC;--accent:#F2B705;--accent-fg:#1D1600;color-scheme:light}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0F1311;--panel:#1A201C;--fg:#EEF2EC;--muted:#A3AFA6;--rule:#35403A;--accent:#FFC93C;--accent-fg:#1B1503;color-scheme:dark}}}}
+:root{{--bg:#EEF2EE;--panel:#fff;--fg:#15201A;--muted:#55645A;--rule:#CBD5CC;--accent:#F2B705;--accent-fg:#1D1600;--ico:#E9EFE9;color-scheme:light}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#0F1311;--panel:#1A201C;--fg:#EEF2EC;--muted:#A3AFA6;--rule:#35403A;--accent:#FFC93C;--accent-fg:#1B1503;--ico:#242C27;color-scheme:dark}}}}
 *{{box-sizing:border-box}}
+html,body{{height:100%}}
 body{{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}}
-main{{width:100%;max-width:440px;display:grid;gap:14px}}
-h1{{margin:0 0 4px;font-size:26px;display:flex;align-items:center;gap:10px}}
-h1 img{{width:40px;height:40px;border-radius:10px}}
-p{{margin:0;color:var(--muted)}}
-a.op{{display:block;padding:18px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--rule);color:inherit;text-decoration:none}}
-a.op strong{{display:block;font-size:19px}}
-a.op.pri{{background:var(--accent);color:var(--accent-fg);border-color:transparent}}
-a.op.pri span{{color:inherit;opacity:.8}}
-a.op span{{color:var(--muted);font-size:14px}}
-a.op strong{{display:flex;align-items:center;gap:8px}}
-.badge{{font:700 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:99px;background:#D3261E;color:#fff}}
+  display:flex;flex-direction:column;align-items:center;
+  padding:max(20px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}}
+.cab,main,.pie{{width:100%;max-width:460px}}
+.cab{{display:flex;align-items:center;gap:12px;padding:4px 2px 0}}
+.cab img{{width:48px;height:48px;border-radius:12px;flex:none}}
+.cab h1{{margin:0;font-size:24px;line-height:1.15}}
+.cab p{{margin:2px 0 0;color:var(--muted);font-size:14px}}
+main{{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 0}}
+a.op{{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--rule);color:inherit;text-decoration:none;min-height:84px}}
+a.op:active{{transform:scale(.985)}}
 a.op:focus-visible{{outline:3px solid var(--accent);outline-offset:3px}}
-#instalar{{font-size:14px}}
+a.op .ic{{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--ico)}}
+a.op .ic svg{{width:26px;height:26px}}
+a.op .tx{{flex:1;min-width:0}}
+a.op strong{{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:19px}}
+a.op span{{display:block;color:var(--muted);font-size:14px}}
+a.op .fl{{flex:none;color:var(--muted);font-size:22px}}
+a.mapa{{position:relative;overflow:hidden;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;padding:0;flex:1 1 auto;min-height:220px;max-height:440px;
+  border:0;background:#1d2a20 url(/datos/rancho.jpg) center/cover no-repeat}}
+a.mapa::before{{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 100%)}}
+a.mapa .bar{{position:relative;display:flex;align-items:center;gap:12px;margin:12px;padding:14px 16px;border-radius:12px;background:var(--accent);color:var(--accent-fg)}}
+a.mapa .bar span{{color:inherit;opacity:.8}}
+a.mapa .bar .fl{{color:inherit}}
+.badge{{font:700 13px/1 system-ui,sans-serif;padding:5px 9px;border-radius:99px;background:#D3261E;color:#fff}}
+.pie{{color:var(--muted);font-size:13px;text-align:center;padding-top:4px}}
+.pie p{{margin:0}}
+@media (min-height:760px){{main{{gap:14px}} a.op:not(.mapa){{min-height:92px}}}}
 </style>
 <script src="/config.js"></script>
 <script src="/nube.js"></script>
 <script src="/fallas.js"></script>
 </head>
 <body>
+<header class="cab">
+  <img src="/iconos/icono-192.png" alt="">
+  <div><h1>{NOMBRE}</h1><p id="hola">¿Qué quieres hacer?</p></div>
+</header>
 <main>
-  <h1><img src="/iconos/icono-192.png" alt="">{NOMBRE}</h1>
-  <p>Elige qué quieres abrir.</p>
-  <a class="op pri" href="/mapa/"><strong>Ver el mapa</strong><span>Circuitos, switches y correcciones.</span></a>
-  <a class="op" href="/fallas/"><strong>Fallas <b class="badge" id="n-fallas" hidden></b></strong><span>Reportar, ver qué se queda sin corriente y marcar reparadas.</span></a>
-  <a class="op" href="/editor/"><strong>Editar el cerco</strong><span>Mover tramos, puertas y energizadores.</span></a>
-  <p id="instalar"></p>
+  <a class="op mapa" href="/mapa/"><div class="bar"><div class="tx"><strong>Ver el mapa</strong><span>Circuitos, switches y potreros.</span></div><b class="fl" aria-hidden="true">›</b></div></a>
+  <a class="op" href="/fallas/"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#D3261E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div class="tx"><strong>Fallas <b class="badge" id="n-fallas" hidden></b></strong><span>Reportar, ver qué se queda sin corriente y el plan.</span></div><b class="fl" aria-hidden="true">›</b></a>
+  <a class="op" href="/editor/"><div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div><div class="tx"><strong>Editar el cerco</strong><span>Mover tramos, puertas, energizadores y potreros.</span></div><b class="fl" aria-hidden="true">›</b></a>
 </main>
+<footer class="pie"><p id="instalar"></p></footer>
 <script>
 const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ya = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const t = document.getElementById('instalar');
+const h = new Date().getHours();
+document.getElementById('hola').textContent = (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + '. ¿Qué quieres hacer?';
 if (!ya) t.textContent = ios
   ? 'Para instalarla: en Safari toca Compartir y luego "Agregar a pantalla de inicio".'
   : 'Para instalarla: en Chrome abre el menú ⋮ y toca "Instalar app".';
