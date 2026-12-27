@@ -717,7 +717,7 @@ window.FALLAS_MAPA = function (api) {
       const ti = document.createElementNS(NS, 'title'); ti.textContent = 'Medición: ' + (etiqueta(m) || '—'); g.prepend(ti);
       g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved || midiendo) return; abrirVerM(m.id); });
     });
-    if (borrM) marca(borrM.x, borrM.y, borrM, borrM.dir || borrM.sinDir ? null : borrM.opc);
+    if (borrM) marca(borrM.x, borrM.y, borrM, borrM.dir ? null : borrM.opc);   // sin dirección elegida, se ven las flechas posibles
     api.reescalar();
   }
 
@@ -742,7 +742,7 @@ window.FALLAS_MAPA = function (api) {
     const ln = lineaCerca(x, y, 30 * api.symK());
     const t = ln ? tangente(ln.k, ln.pt[0], ln.pt[1]) : null;
     borrM = Object.assign(borrM || {}, ln ? {x: ln.pt[0], y: ln.pt[1], linea: L[ln.k].name} : {x, y, linea: ''},
-      {opc: t ? [t, [-t[0], -t[1]]] : [[0, -1], [1, 0], [0, 1], [-1, 0]], dir: null});
+      {opc: t ? [t, [-t[0], -t[1]]] : [[0, -1], [1, 0], [0, 1], [-1, 0]], dir: null, sinDir: true});   // casi siempre no marca dirección: ya viene elegido
     borrM.swCerca = switchCerca(borrM.x, borrM.y, Math.max(14, 30 * api.symK()));
     if (borrM.modo == null) borrM.modo = borrM.swCerca ? 'switch' : 'normal';
     $('hint').hidden = true;
@@ -792,11 +792,11 @@ window.FALLAS_MAPA = function (api) {
       borrM.opc.forEach((d, i) => {
         const b = h('button', 'f-dir'); b.type = 'button'; b.setAttribute('aria-pressed', borrM.dir === d ? 'true' : 'false');
         b.innerHTML = flechaSvg(d, COLS[i]); b.appendChild(document.createTextNode((i + 1) + '. Hacia ' + rumbo(d)));
-        b.onclick = () => { borrM.dir = borrM.dir === d ? null : d; borrM.sinDir = false; pintarDirs(); pintarMed(); };
+        b.onclick = () => { borrM.dir = borrM.dir === d ? null : d; borrM.sinDir = !borrM.dir; pintarDirs(); pintarMed(); };
         dirs.appendChild(b);
       });
       const n = h('button', 'f-dir ninguna', 'No marcó dirección'); n.type = 'button'; n.setAttribute('aria-pressed', borrM.sinDir ? 'true' : 'false');
-      n.onclick = () => { borrM.sinDir = !borrM.sinDir; borrM.dir = null; pintarDirs(); pintarMed(); };
+      n.onclick = () => { borrM.sinDir = true; borrM.dir = null; pintarDirs(); pintarMed(); };
       dirs.appendChild(n);
     };
     hj._pos = () => {
@@ -818,7 +818,7 @@ window.FALLAS_MAPA = function (api) {
       if (kv == null && a == null) { msg.textContent = pr ? 'Anota la lectura con el switch cerrado (voltaje o amperes).' : 'Anota al menos el voltaje o los amperes.'; return; }
       if (pr && kv2 == null && a2 == null) { msg.textContent = 'Anota la lectura con el switch abierto (voltaje o amperes).'; return; }
       if (malo(kv, 30) || malo(kv2, 30) || malo(a, 200) || malo(a2, 200)) { msg.textContent = 'Revisa los números: el voltaje va de 0 a 30 kV y los amperes de 0 a 200.'; return; }
-      if (!borrM.dir && !borrM.sinDir) { msg.textContent = 'Elige hacia dónde marcó tierra, o «No marcó dirección».'; return; }
+      if (!borrM.dir && !borrM.sinDir) borrM.sinDir = true;
       const nom = quien(); if (!nom) { msg.textContent = 'Escribe tu nombre.'; return; }
       const datos = {x: +borrM.x.toFixed(1), y: +borrM.y.toFixed(1), linea: borrM.linea, kv, a,
         dir: borrM.dir ? [+borrM.dir[0].toFixed(4), +borrM.dir[1].toFixed(4)] : null, nota: notaI.value.trim(), midio: nom};
