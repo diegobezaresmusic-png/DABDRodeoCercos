@@ -108,6 +108,7 @@ window.FALLAS_MAPA = function (api) {
 .f-mapbtn.med[aria-pressed="true"]{background:#fff;color:#B4500A}
 .f-ico.med{background:#E86A10}
 .f-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f-dos[hidden],.f-lbl[hidden],.f-tip[hidden]{display:none}
 .f-dos label{display:block;font:600 12.5px var(--f-body);color:var(--muted)}
 .f-dos input{margin-top:4px}
 .f-dirs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -653,7 +654,17 @@ window.FALLAS_MAPA = function (api) {
   const gM = el('g', {id: 'g-med'}, $('vp'));
   const MARCAS = [];
   api.alEscalar(k => MARCAS.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${k.toFixed(4)})`)));
-  const etiqueta = m => [m.kv != null ? m.kv + ' kV' : '', m.a != null ? m.a + ' A' : ''].filter(Boolean).join(' · ');
+  const lect = (kv, a) => [kv != null ? kv + ' kV' : '', a != null ? a + ' A' : ''].filter(Boolean).join(' · ');
+  const corta = (kv, a) => kv != null ? kv + ' kV' : a != null ? a + ' A' : '—';
+  // prueba de switch: lectura con el switch cerrado (kv, a) y abierto (kvAbierto, aAbierto), en el mismo punto
+  const esPrueba = m => m && m.prueba === 'switch';
+  const etiqueta = m => esPrueba(m) ? (m.sw ? m.sw + ': ' : '') + corta(m.kv, m.a) + ' → ' + corta(m.kvAbierto, m.aAbierto) : lect(m.kv, m.a);
+  // el switch más cercano al punto (para la prueba de switch)
+  function switchCerca(x, y, radio) {
+    let best = null;
+    (api.NET.switches || []).forEach(s => { const d = Math.hypot(s.pos[0] - x, s.pos[1] - y); if (d <= radio && (!best || d < best.d)) best = {id: s.id, d}; });
+    return best && best.id;
+  }
   // dirección del alambre en ese punto (para ofrecer las dos flechas posibles)
   function tangente(k, x, y) {
     const ln = L[k], pts = ln.via === 'br' ? [ln.pa].concat(ln.pts) : fullPts(ln);
@@ -732,6 +743,8 @@ window.FALLAS_MAPA = function (api) {
     const t = ln ? tangente(ln.k, ln.pt[0], ln.pt[1]) : null;
     borrM = Object.assign(borrM || {}, ln ? {x: ln.pt[0], y: ln.pt[1], linea: L[ln.k].name} : {x, y, linea: ''},
       {opc: t ? [t, [-t[0], -t[1]]] : [[0, -1], [1, 0], [0, 1], [-1, 0]], dir: null});
+    borrM.swCerca = switchCerca(borrM.x, borrM.y, Math.max(14, 30 * api.symK()));
+    if (borrM.modo == null) borrM.modo = borrM.swCerca ? 'switch' : 'normal';
     $('hint').hidden = true;
     if (hoja !== 'nuevaM') { abrirNuevaM(); if (movil() || zoom) api.focusAt(borrM.x, borrM.y, Math.max(view.s, zoom || 2)); }
     else { hojaEl._pos(); if (zoom) api.focusAt(borrM.x, borrM.y, Math.max(view.s, zoom)); }
@@ -747,14 +760,30 @@ window.FALLAS_MAPA = function (api) {
       gb.onclick = () => { const g = gpsPos(); if (g) ponerBorrM(g.x, g.y, 3); };
       hj.append(gb, h('p', 'f-nota-gps', 'Si no quedó en el lugar exacto, toca el mapa para moverla.'));
     }
-    hj.appendChild(h('span', 'f-lbl', 'Lo que marcó el aparato'));
-    const dos = h('div', 'f-dos');
-    const campo = (lab, ph, max) => {
+    hj.appendChild(h('span', 'f-lbl', '¿Qué mediste?'));
+    const modos = h('div', 'f-sub'); hj.appendChild(modos);
+    const swLinea = h('p', 'f-tip'); hj.appendChild(swLinea);
+    const campo = (dos, lab, ph, max) => {
       const l = h('label', null, lab), i = h('input'); i.type = 'number'; i.inputMode = 'decimal'; i.step = 'any'; i.min = '0'; i.max = String(max); i.placeholder = ph;
       l.appendChild(i); dos.appendChild(l); return i;
     };
-    const kvI = campo('Voltaje (kV)', 'Ej: 6.5', 30), aI = campo('Amperes (A)', 'Ej: 12', 200);
-    hj.appendChild(dos);
+    const lbl1 = h('span', 'f-lbl', 'Lo que marcó el aparato'), dos = h('div', 'f-dos');
+    const kvI = campo(dos, 'Voltaje (kV)', 'Ej: 6.5', 30), aI = campo(dos, 'Amperes (A)', 'Ej: 12', 200);
+    const lbl2 = h('span', 'f-lbl', 'Con el switch abierto'), dos2 = h('div', 'f-dos');
+    const kv2I = campo(dos2, 'Voltaje (kV)', 'Ej: 7.8', 30), a2I = campo(dos2, 'Amperes (A)', 'Ej: 4', 200);
+    hj.append(lbl1, dos, lbl2, dos2);
+    const pintarModo = () => {
+      const pr = borrM.modo === 'switch';
+      modos.replaceChildren();
+      [['normal', 'Lectura normal'], ['switch', 'Prueba de switch']].forEach(([id, txt]) => {
+        const b = h('button', null, txt); b.type = 'button'; b.setAttribute('aria-pressed', borrM.modo === id ? 'true' : 'false');
+        b.onclick = () => { borrM.modo = id; pintarModo(); }; modos.appendChild(b);
+      });
+      swLinea.hidden = !pr;
+      swLinea.textContent = borrM.swCerca ? 'Switch ' + borrM.swCerca + ': anota la lectura con el switch cerrado y luego abierto, en el mismo punto.' : 'No hay un switch justo aquí: toca en el mapa junto al switch donde mediste.';
+      lbl1.textContent = pr ? 'Con el switch cerrado' : 'Lo que marcó el aparato';
+      lbl2.hidden = dos2.hidden = !pr;
+    };
     hj.appendChild(h('span', 'f-lbl', '¿Hacia dónde marca tierra?'));
     const dirs = h('div', 'f-dirs'); hj.appendChild(dirs);
     const tip = h('p', 'f-tip', 'Las flechas con número también se ven en el mapa. Elige la que marcó el aparato.'); hj.appendChild(tip);
@@ -773,7 +802,7 @@ window.FALLAS_MAPA = function (api) {
     hj._pos = () => {
       cerca.className = 'f-cerca' + (borrM.linea ? '' : ' alerta');
       cerca.textContent = borrM.linea ? 'Cerca de: ' + borrM.linea : 'No hay cerco justo aquí. Toca más cerca de la línea si mediste en un cerco.';
-      pintarDirs();
+      pintarDirs(); pintarModo();
     };
     hj._pos();
     hj.appendChild(h('span', 'f-lbl', 'Nota (opcional)'));
@@ -783,13 +812,18 @@ window.FALLAS_MAPA = function (api) {
     const g = h('button', 'f-big med'); g.type = 'button'; g.innerHTML = ICONO_MED; g.appendChild(document.createTextNode('Guardar medición'));
     g.onclick = () => {
       const num = i => { const v = i.value.trim(); return v === '' ? null : parseFloat(v.replace(',', '.')); };
-      const kv = num(kvI), a = num(aI);
-      if (kv == null && a == null) { msg.textContent = 'Anota al menos el voltaje o los amperes.'; return; }
-      if ((kv != null && !(kv >= 0 && kv <= 30)) || (a != null && !(a >= 0 && a <= 200))) { msg.textContent = 'Revisa los números: el voltaje va de 0 a 30 kV y los amperes de 0 a 200.'; return; }
+      const kv = num(kvI), a = num(aI), pr = borrM.modo === 'switch', kv2 = pr ? num(kv2I) : null, a2 = pr ? num(a2I) : null;
+      const malo = (v, max) => v != null && !(v >= 0 && v <= max);
+      if (pr && !borrM.swCerca) { msg.textContent = 'Toca en el mapa junto al switch donde mediste.'; return; }
+      if (kv == null && a == null) { msg.textContent = pr ? 'Anota la lectura con el switch cerrado (voltaje o amperes).' : 'Anota al menos el voltaje o los amperes.'; return; }
+      if (pr && kv2 == null && a2 == null) { msg.textContent = 'Anota la lectura con el switch abierto (voltaje o amperes).'; return; }
+      if (malo(kv, 30) || malo(kv2, 30) || malo(a, 200) || malo(a2, 200)) { msg.textContent = 'Revisa los números: el voltaje va de 0 a 30 kV y los amperes de 0 a 200.'; return; }
       if (!borrM.dir && !borrM.sinDir) { msg.textContent = 'Elige hacia dónde marcó tierra, o «No marcó dirección».'; return; }
       const nom = quien(); if (!nom) { msg.textContent = 'Escribe tu nombre.'; return; }
-      const r = F.medir({x: +borrM.x.toFixed(1), y: +borrM.y.toFixed(1), linea: borrM.linea, kv, a,
-        dir: borrM.dir ? [+borrM.dir[0].toFixed(4), +borrM.dir[1].toFixed(4)] : null, nota: notaI.value.trim(), midio: nom});
+      const datos = {x: +borrM.x.toFixed(1), y: +borrM.y.toFixed(1), linea: borrM.linea, kv, a,
+        dir: borrM.dir ? [+borrM.dir[0].toFixed(4), +borrM.dir[1].toFixed(4)] : null, nota: notaI.value.trim(), midio: nom};
+      if (pr) Object.assign(datos, {prueba: 'switch', sw: borrM.swCerca, kvAbierto: kv2, aAbierto: a2});
+      const r = F.medir(datos);
       if (!r.ok) { msg.textContent = r.motivo; return; }
       midiendo = false; svg.classList.remove('f-marcando'); borrM = null;
       if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null;
@@ -799,14 +833,14 @@ window.FALLAS_MAPA = function (api) {
     acc.appendChild(g); hj.append(acc, msg);
   }
   function pintarMediciones(cont) {
-    cont.appendChild(h('p', 'f-intro', 'Anota lo que marca el buscador de fallas: voltaje, amperes y hacia dónde marca tierra. En el mapa, la flecha apunta hacia la posible tierra.'));
+    cont.appendChild(h('p', 'f-intro', 'Anota lo que marca el buscador de fallas: voltaje, amperes y hacia dónde marca tierra. En el mapa, la flecha apunta hacia la posible tierra. Junto a un switch puedes anotar la prueba de switch: la lectura con el switch cerrado y luego abierto.'));
     if (!meds.length) { cont.appendChild(h('p', 'f-vacio', 'Todavía no hay mediciones. Toca el botón naranja del mapa.')); return; }
     const ul = h('ul', 'f-list');
     meds.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado))).forEach(m => {
       const li = h('li'), r = h('button', 'f-row' + (selM === m.id ? ' hl' : '')); r.type = 'button';
       const ic = h('span', 'f-ico med'); ic.innerHTML = m.dir ? flechaSvg(m.dir, '#fff') : ICONO_MED;
       const tx = h('span'); tx.appendChild(h('b', null, etiqueta(m) || 'Medición'));
-      tx.appendChild(h('small', null, (m.dir ? 'Tierra hacia ' + rumbo(m.dir) + ' · ' : '') + (m.linea ? m.linea + ' · ' : '') + (m.midio || '—') + ' · ' + cuando(m.creado)));
+      tx.appendChild(h('small', null, (esPrueba(m) ? 'Prueba de switch (cerrado → abierto) · ' : '') + (m.dir ? 'Tierra hacia ' + rumbo(m.dir) + ' · ' : '') + (m.linea ? m.linea + ' · ' : '') + (m.midio || '—') + ' · ' + cuando(m.creado)));
       r.append(ic, tx, h('span', 'f-mini', ''));
       r.onclick = () => abrirVerM(m.id, true);
       li.appendChild(r); ul.appendChild(li);
@@ -821,8 +855,14 @@ window.FALLAS_MAPA = function (api) {
     const ic = h('span', 'f-ico med'); ic.innerHTML = ICONO_MED;
     const hj = nuevaHoja(etiqueta(m) || 'Medición', ic);
     const dato = (k, v) => { const p = h('p', 'f-dato'); p.append(h('span', null, k + ': '), document.createTextNode(v)); hj.appendChild(p); };
-    dato('Voltaje', m.kv != null ? m.kv + ' kV' : '—');
-    dato('Amperes', m.a != null ? m.a + ' A' : '—');
+    if (esPrueba(m)) {
+      dato('Prueba de switch', m.sw || '—');
+      dato('Con el switch cerrado', lect(m.kv, m.a) || '—');
+      dato('Con el switch abierto', lect(m.kvAbierto, m.aAbierto) || '—');
+    } else {
+      dato('Voltaje', m.kv != null ? m.kv + ' kV' : '—');
+      dato('Amperes', m.a != null ? m.a + ' A' : '—');
+    }
     dato('Tierra', m.dir ? 'hacia ' + rumbo(m.dir) : 'no marcó dirección');
     if (m.linea) dato('Cerco', m.linea);
     dato('Midió', (m.midio || '—') + ' · ' + cuando(m.creado));
