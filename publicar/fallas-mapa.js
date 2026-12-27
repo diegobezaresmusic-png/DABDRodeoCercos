@@ -386,7 +386,7 @@ window.FALLAS_MAPA = function (api) {
     }
     hj.appendChild(h('span', 'f-lbl', '¿Qué pasó?'));
     const grid = h('div', 'f-tipos');
-    F.TIPOS.forEach(t => {
+    F.TIPOS.filter(t => !t.retirado).forEach(t => {
       const b = h('button', 'f-tipo'); b.type = 'button'; b.setAttribute('aria-pressed', borrador.tipo === t.id ? 'true' : 'false');
       b.innerHTML = F.iconoSvg(t); b.appendChild(document.createTextNode(t.nombre));
       b.onclick = () => { borrador.tipo = t.id; grid.querySelectorAll('.f-tipo').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); msg.textContent = ''; pintarCerca(); pintarPines(); };

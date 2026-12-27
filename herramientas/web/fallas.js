@@ -20,19 +20,25 @@
   const TIPOS = [
     {id: 'alambre', nombre: 'Alambre roto', efecto: 'corte',
       icono: '<path d="M2 13h6.5M15.5 11H22"/><path d="m8.5 13 2-3 1.5 3.5 2-4 1.5 1.5" stroke-width="1.8"/>'},
+    // caído al suelo, flojo (sin tensión) o trenzado: puede hacer tierra
+    {id: 'flojo', nombre: 'Alambre caído, flojo o trenzado', efecto: 'descarga',
+      icono: '<path d="M4 4v16M20 4v16"/><path d="M4 7c3 10 13 10 16 0"/><path d="M8.5 15.5l1.5-1.5M13.5 15.5 15 14" stroke-width="1.6"/>'},
     {id: 'poste', nombre: 'Poste caído', efecto: 'descarga',
       icono: '<path d="M3 20h18"/><path d="m7 19 9-13"/><path d="M10.5 11.5 14 14M13 7.8l3 2.2"/>'},
     {id: 'aislador', nombre: 'Aislador roto', efecto: 'descarga',
       icono: '<path d="M12 3v18"/><rect x="7.5" y="7" width="9" height="6" rx="2"/><path d="m10 7 1.5 3-1 3M3 10h4.5M16.5 10H21"/>'},
     {id: 'hierba', nombre: 'Hierba o rama tocando', efecto: 'descarga',
       icono: '<path d="M2 8h20"/><path d="M6 21c0-5 1-9 3-12M12 21V7M18 21c0-5-1-9-3-12"/><path d="M12 12c-2-1-3-3-3-5M12 15c2-1 3.5-3 3.5-5"/>'},
-    {id: 'baja', nombre: 'Corriente baja', efecto: 'descarga',
+    // retirado: ya no se ofrece al reportar; solo sirve para mostrar las que ya se guardaron
+    {id: 'baja', nombre: 'Corriente baja', efecto: 'descarga', retirado: true,
       icono: '<path d="M11 2 4 13h6l-1 9 7-11h-6z"/><path d="M19 14v7M16.5 18.5 19 21l2.5-2.5"/>'},
     {id: 'sin', nombre: 'Sin corriente', efecto: 'corte',
       icono: '<path d="M11 2 4 13h6l-1 9 7-11h-6z"/><path d="m3 3 18 18"/>'},
     {id: 'puerta', nombre: 'Puerta dañada', efecto: 'fisico',
       icono: '<rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M8 6v13M16 6v13M3 12.5h18"/><path d="m17 2 4 4M21 2l-4 4" stroke-width="1.8"/>'},
-    {id: 'switch', nombre: 'Switch dañado', efecto: 'corte',
+    // casi siempre es algo de superficie (despegado del poste) y sigue pasando la corriente;
+    // si de verdad deja sin corriente, se reporta aparte «Sin corriente»
+    {id: 'switch', nombre: 'Switch dañado', efecto: 'fisico',
       icono: '<circle cx="12" cy="13" r="7"/><path d="m9 15.5 6-5"/><path d="M12 2v3" stroke-width="2.4"/>'},
     {id: 'energizador', nombre: 'Energizador apagado', efecto: 'energizador',
       icono: '<rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M12 8.5v4.5"/><path d="M8.6 10.3a4.8 4.8 0 1 0 6.8 0"/>'},

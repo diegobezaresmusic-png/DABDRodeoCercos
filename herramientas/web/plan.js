@@ -74,8 +74,8 @@
       const ef = f.efecto, k = f.k;
       if (ef === 'energizador') { (circ.has(f.en) ? reparar : esperan).push(f); return; }
       if (k == null) { esperan.push(f); return; }
-      if (ef === 'fisico') { (conCorriente.has(k) ? conviene : esperan).push(f); return; }
       if (f.tipo === 'switch') { const sw = L[k].sw; (need.has(k) || (sw && abrir.has(sw)) ? reparar : conCorriente.has(k) ? conviene : esperan).push(f); return; }
+      if (ef === 'fisico') { (conCorriente.has(k) ? conviene : esperan).push(f); return; }
       if (ef === 'descarga') { (conCorriente.has(k) ? reparar : esperan).push(f); return; }
       // corte (alambre roto, sin corriente): solo detiene la etapa si ese alambre se necesita
       (need.has(k) ? reparar : forzado.has(k) ? conviene : esperan).push(f);
