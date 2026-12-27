@@ -123,8 +123,9 @@
 
   /* ---------- fotos ---------- */
   const leerFoto = id => { try { return localStorage.getItem(K_FOTO + id); } catch (e) { return null; } };
-  // Reduce la foto para que pese poco (unos 100–200 KB) y se pueda subir con poca señal.
-  function comprimir(archivo, lado = 1280, calidad = 0.7) {
+  // Reduce la foto a 900 px de lado y JPG al 55% (unos 250 KB): se ve bien en el celular, sube rápido con poca
+  // señal y caben unas 18-20 sin señal en el espacio del navegador (antes, a 1280 px, pesaban ~800 KB y cabían ~6).
+  function comprimir(archivo, lado = 900, calidad = 0.55) {
     return new Promise((ok, mal) => {
       const url = URL.createObjectURL(archivo), img = new Image();
       img.onload = () => {
