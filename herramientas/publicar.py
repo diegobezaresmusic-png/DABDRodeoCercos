@@ -17,8 +17,8 @@ NOMBRE = 'Cerco del Rancho'
 COLOR = '#15201A'
 
 APPS = {
-    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']},
-    'fallas': {'titulo': 'Fallas del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']},
+    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
+    'fallas': {'titulo': 'Fallas del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
     'editor': {'titulo': 'Editor del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js']},
 }
 
@@ -181,6 +181,9 @@ HEADERS = '''/*
   Cache-Control: no-cache
 
 /plan.js
+  Cache-Control: no-cache
+
+/gps.js
   Cache-Control: no-cache
 
 /datos/cerco.json
@@ -356,11 +359,11 @@ def main():
     (SALIDA / 'datos').mkdir()
     (SALIDA / 'datos' / 'cerco.json').write_text(json.dumps(cerco, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     shutil.copy2(RAIZ / 'fuente' / 'rancho.jpg', SALIDA / 'datos' / 'rancho.jpg')
-    for js in ('cerco.js', 'nube.js', 'fallas.js', 'potreros.js', 'plan.js'):
+    for js in ('cerco.js', 'nube.js', 'fallas.js', 'potreros.js', 'plan.js', 'gps.js'):
         shutil.copy2(RAIZ / 'herramientas' / 'web' / js, SALIDA / js)
     for js in ('red-mapa.js', 'fallas-mapa.js'):
         shutil.copy2(RAIZ / 'fuente' / js, SALIDA / js)
-    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/fallas.js', '/fallas-mapa.js']
+    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']
 
     for app, html in paginas().items():
         cfg = APPS[app]

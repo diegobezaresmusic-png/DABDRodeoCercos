@@ -596,6 +596,7 @@ if(window.FALLAS_MAPA)FALLAS_MAPA({MODO,L,ALL,EN,NET,el,NS,NSS,ptsStr,fmtM,fmtKm
   ponerEfectos:ef=>{EFECTOS=ef;recompute();},alPintar:f=>{alPintar=f;render();},alEscalar:f=>ESCALAS.push(f),
   reescalar:()=>ESCALAS.forEach(f=>f(SYM_K)),symK:()=>SYM_K,
   plan:{pot:()=>POTAPI,abrir:ids=>{state.open=new Set(ids);recompute();},restaurar:()=>{state.open=new Set(NET.abiertos||[]);recompute();if(POTAPI)POTAPI.ver(null);}}});
+if(window.CercoGPS)CercoGPS.iniciar({svg,vp,view,toSvg,focusAt,MPP,W,H,drag,alEscalar:f=>{ESCALAS.push(f);f(SYM_K);}});
 applyView();render();
 /* por detrás: si hay una versión más nueva del cerco se ofrece actualizar; si no hay respuesta, se avisa y se puede reintentar */
 const buscar=async(desdeVentana)=>{const lento=desdeVentana?0:setTimeout(()=>Cerco.aviso('Buscando cambios…',{cargando:true}),600);

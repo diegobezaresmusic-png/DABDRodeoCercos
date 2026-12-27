@@ -59,6 +59,8 @@ window.FALLAS_MAPA = function (api) {
 .f-hoja h3{margin:0 40px 2px 0;font:700 22px/1.15 var(--f-display);letter-spacing:.02em;display:flex;align-items:center;gap:10px}
 .f-hoja h3 .f-ico{width:34px;height:34px}
 .f-cerca{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.f-gps{display:block;width:100%;margin:0 0 4px;padding:10px 12px;border-radius:10px;border:1px solid #1A73E8;background:rgba(26,115,232,.12);color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}
+.f-nota-gps{margin:0 0 12px;color:var(--muted);font-size:12.5px}
 .f-cerca.alerta{color:var(--amber-ink)}
 .f-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .f-x svg{width:18px;height:18px}
@@ -327,6 +329,12 @@ window.FALLAS_MAPA = function (api) {
       cerca.textContent = borrador.linea ? 'Cerca de: ' + borrador.linea : 'No hay cerco justo aquí. Toca más cerca de la línea si la falla está en un cerco.';
     };
     pintarCerca(); hj._cerca = pintarCerca;
+    if (gpsPos()) {
+      const gb = h('button', 'f-gps', 'Poner donde estoy (GPS)'); gb.type = 'button';
+      gb.onclick = () => { const g = gpsPos(); if (g) ponerBorrador(g.x, g.y, 3); };
+      hj.appendChild(gb);
+      hj.appendChild(h('p', 'f-nota-gps', 'Si no quedó en el lugar exacto, toca el mapa para moverla.'));
+    }
     hj.appendChild(h('span', 'f-lbl', '¿Qué pasó?'));
     const grid = h('div', 'f-tipos');
     F.TIPOS.forEach(t => {
@@ -363,21 +371,27 @@ window.FALLAS_MAPA = function (api) {
   function ponerMarcando(on) {
     marcando = on; svg.classList.toggle('f-marcando', on);
     const hint = $('hint');
-    if (on) { hint.textContent = 'Toca en el mapa el lugar de la falla.'; hint.hidden = false; if (hojaEl) { hojaEl.remove(); hojaEl = null; hoja = null; } sel = null; }
+    if (on) { hint.textContent = 'Toca en el mapa el lugar de la falla.'; hint.hidden = false; if (hojaEl) { hojaEl.remove(); hojaEl = null; hoja = null; } sel = null;
+      const g = gpsPos(); if (g) { pintar(); ponerBorrador(g.x, g.y, 3); return; } }
     else { hint.hidden = true; if (hoja === 'nueva') { hojaEl.remove(); hojaEl = null; hoja = null; } borrador = null; }
     pintar();
   }
   svg.addEventListener('click', e => {
     if (!FALLAS || !marcando) return;
     e.stopPropagation(); e.preventDefault(); if (api.drag.moved) return;
-    const p = toSvg(e.clientX, e.clientY), x = (p.x - view.tx) / view.s, y = (p.y - view.ty) / view.s;
+    const p = toSvg(e.clientX, e.clientY);
+    ponerBorrador((p.x - view.tx) / view.s, (p.y - view.ty) / view.s);
+  }, true);
+  function ponerBorrador(x, y, zoom) {
     const ln = lineaCerca(x, y, 30 * api.symK());
     borrador = Object.assign(borrador || {}, ln ? {x: ln.pt[0], y: ln.pt[1], linea: L[ln.k].name} : {x, y, linea: ''});
     $('hint').hidden = true;
-    if (hoja !== 'nueva') { abrirNueva(); if (movil()) api.focusAt(borrador.x, borrador.y, Math.max(view.s, 2)); }   // que el pin quede a la vista arriba de la hoja
-    else hojaEl._cerca();
+    if (hoja !== 'nueva') { abrirNueva(); if (movil() || zoom) api.focusAt(borrador.x, borrador.y, Math.max(view.s, zoom || 2)); }   // que el pin quede a la vista arriba de la hoja
+    else { hojaEl._cerca(); if (zoom) api.focusAt(borrador.x, borrador.y, Math.max(view.s, zoom)); }
     pintarPines();
-  }, true);
+  }
+  // GPS: si está prendido, la falla se pone donde estás parado (luego se puede mover tocando el mapa)
+  const gpsPos = () => window.CercoGPS && CercoGPS.pos ? CercoGPS.pos() : null;
 
   async function ponerFoto(cont, id) {
     const c = h('p', 'f-cargafoto', 'Cargando foto…'); cont.appendChild(c);

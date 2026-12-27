@@ -38,5 +38,8 @@
 /plan.js
   Cache-Control: no-cache
 
+/gps.js
+  Cache-Control: no-cache
+
 /datos/cerco.json
   Cache-Control: no-cache
