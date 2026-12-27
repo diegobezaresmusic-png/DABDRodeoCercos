@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15201A">
-<meta name="description" content="Fallas del Cerco — mapa y editor del cerco eléctrico del rancho.">
+<meta name="description" content="Mantenimiento del Cerco — mapa y editor del cerco eléctrico del rancho.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/iconos/icono-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png">
@@ -640,8 +640,8 @@ if(MODO==='mapa')(async()=>{let db=null;
   startNotes(db);})();
 
 /* ---------- fallas (sección Fallas y pines en el mapa) ---------- */
-if(MODO==='fallas'){document.title='Fallas del Cerco';document.querySelector('.eyebrow').textContent='Reporte y reparación';
-  document.querySelector('h1').textContent='Fallas del cerco';document.querySelector('.stats').hidden=true;
+if(MODO==='fallas'){document.title='Mantenimiento del Cerco';document.querySelector('.eyebrow').textContent='Fallas, mediciones y plan';
+  document.querySelector('h1').textContent='Mantenimiento';document.querySelector('.stats').hidden=true;
   $('mark').hidden=true;document.querySelector('.fixcard').hidden=true;$('hint').hidden=true;document.body.classList.add('f-modo');}
 function medir(ef){const prev=EFECTOS;EFECTOS=ef;const m=metrosVivos(solve(state.open,ef));EFECTOS=prev;return m;}
 /* ---------- potreros (herramientas/web/potreros.js): relleno de color, número y hectáreas ---------- */

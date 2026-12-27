@@ -2,13 +2,14 @@
 //
 //   nube (Supabase): colección "fallas" (una falla por documento) y colección "fotos" (la foto aparte, para que la
 //   lista cargue rápido y la foto solo se baje al abrir la falla).
+//   colección "mediciones": lo que marcó el buscador de fallas (kV, amperes y hacia dónde marca tierra), una por documento.
 //   dispositivo: una copia de todas las fallas (se ven al instante y sin señal) y una fila de "por subir".
 //
 // En el campo casi nunca hay señal: reportar o reparar siempre guarda primero en el teléfono, y se sube sola
 // en cuanto hay internet (al abrir la app, al volver a ella o cuando regresa la señal).
 (() => {
   'use strict';
-  const K_COPIA = 'cerco-fallas', K_COLA = 'cerco-fallas-cola', K_NOMBRE = 'cerco-nombre', K_FOTO = 'cerco-foto-';
+  const K_COPIA = 'cerco-fallas', K_MED = 'cerco-mediciones', K_COLA = 'cerco-fallas-cola', K_NOMBRE = 'cerco-nombre', K_FOTO = 'cerco-foto-';
   const LIMITE = 10000;
 
   /* ---------- tipos de falla ----------
@@ -45,8 +46,10 @@
   const leerJ = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } };
   const ponerJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   let copia = leerJ(K_COPIA, {});          // {id: falla}
-  let cola = leerJ(K_COLA, []);            // [{id, foto?:'id-de-foto'}]  lo que falta subir
+  let med = leerJ(K_MED, {});             // {id: medición}
+  let cola = leerJ(K_COLA, []);            // [{id, foto?:'id-de-foto', col?:'m'}]  lo que falta subir (col 'm' = medición)
   const lista = () => Object.keys(copia).map(id => Object.assign({id}, copia[id]));
+  const listaM = () => Object.keys(med).map(id => Object.assign({id}, med[id]));
   const pendientes = () => lista().filter(f => f.estado !== 'reparada');
 
   const nombre = () => { try { return localStorage.getItem(K_NOMBRE) || ''; } catch (e) { return ''; } };
@@ -57,7 +60,7 @@
   const oyentes = new Set();
   let db = null, conectando = null, enNube = false, sinSesion = false, subiendo = false, errorNube = null;
   const avisar = () => oyentes.forEach(f => { try { f(estado()); } catch (e) { console.warn(e); } });
-  const estado = () => ({fallas: lista(), porSubir: cola.length, enNube, sinSesion, errorNube});
+  const estado = () => ({fallas: lista(), mediciones: listaM(), porSubir: cola.length, enNube, sinSesion, errorNube});
   const conTiempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('sin respuesta')), ms))]);
 
   function conectar() {
@@ -74,9 +77,15 @@
       db.collection('fallas').onSnapshot(snap => {
         const nuevas = {};
         snap.docs.forEach(d => { nuevas[d.id] = d.data(); });
-        cola.forEach(c => { if (copia[c.id]) nuevas[c.id] = copia[c.id]; });   // lo que aún no se sube manda
+        cola.forEach(c => { if (!c.col && copia[c.id]) nuevas[c.id] = copia[c.id]; });   // lo que aún no se sube manda
         copia = nuevas; ponerJ(K_COPIA, copia); errorNube = null; avisar();
       }, () => { errorNube = 'sin respuesta'; avisar(); });
+      db.collection('mediciones').onSnapshot(snap => {
+        const nuevas = {};
+        snap.docs.forEach(d => { nuevas[d.id] = d.data(); });
+        cola.forEach(c => { if (c.col === 'm') { if (c.borrar) delete nuevas[c.id]; else if (med[c.id]) nuevas[c.id] = med[c.id]; } });
+        med = nuevas; ponerJ(K_MED, med); avisar();
+      }, () => {});
       subir();
       return db;
     })();
@@ -89,7 +98,10 @@
     try {
       while (cola.length) {
         const c = cola[0];
-        if (c.foto) {
+        if (c.col === 'm') {
+          if (c.borrar) await conTiempo(db.doc('mediciones/' + c.id).delete(), LIMITE);
+          else if (med[c.id]) await conTiempo(db.doc('mediciones/' + c.id).set(med[c.id]), LIMITE);
+        } else if (c.foto) {
           const img = leerFoto(c.foto);
           if (img) await conTiempo(db.doc('fotos/' + c.foto).set({img}), 30000);
         } else if (c.borrar) {
@@ -144,7 +156,7 @@
     copia[id] = datos;
     if (!ponerJ(K_COPIA, copia)) return {ok: false, motivo: 'El teléfono no tiene espacio para guardar.'};
     if (fotoUrl) cola.push({id, foto: fotoId});
-    cola = cola.filter(c => c.foto || c.id !== id); cola.push({id});
+    cola = cola.filter(c => c.foto || c.col || c.id !== id); cola.push({id});
     ponerJ(K_COLA, cola); avisar();
     conectar().then(subir);
     return {ok: true};
@@ -167,11 +179,26 @@
   }
   function borrar(id) {
     delete copia[id]; ponerJ(K_COPIA, copia);
-    cola = cola.filter(c => c.id !== id && c.foto !== id && c.foto !== id + '-r'); cola.push({id, borrar: true});
+    cola = cola.filter(c => c.col || (c.id !== id && c.foto !== id && c.foto !== id + '-r')); cola.push({id, borrar: true});
     try { localStorage.removeItem(K_FOTO + id); localStorage.removeItem(K_FOTO + id + '-r'); } catch (e) {}
     ponerJ(K_COLA, cola); avisar(); conectar().then(subir);
     return {ok: true};
   }
+  /* ---------- mediciones ---------- */
+  function medir(m) {
+    const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    med[id] = Object.assign({creado: new Date().toISOString(), midio: nombre()}, m);
+    if (!ponerJ(K_MED, med)) { delete med[id]; return {ok: false, motivo: 'El teléfono no tiene espacio para guardar.'}; }
+    cola.push({id, col: 'm'}); ponerJ(K_COLA, cola); avisar(); conectar().then(subir);
+    return {ok: true, id};
+  }
+  function borrarMedicion(id) {
+    delete med[id]; ponerJ(K_MED, med);
+    cola = cola.filter(c => !(c.col === 'm' && c.id === id)); cola.push({id, col: 'm', borrar: true});
+    ponerJ(K_COLA, cola); avisar(); conectar().then(subir);
+    return {ok: true};
+  }
+
   // Cuando una foto ya está en la nube, se borra del teléfono para no llenarlo.
   function limpiarFotos() {
     const vivas = new Set(cola.filter(c => c.foto).map(c => c.foto));
@@ -182,5 +209,5 @@
   oyentes.add(() => { if (!cola.some(c => c.foto)) limpiarFotos(); });
 
   window.Fallas = {TIPOS, TIPO, URGENCIA, tipoDe, iconoSvg, lista, pendientes, nombre, ponerNombre, comprimir, foto,
-    reportar, reparar, reabrir, borrar, alCambiar, conectar, subir, estado};
+    reportar, reparar, reabrir, borrar, medir, borrarMedicion, mediciones: listaM, alCambiar, conectar, subir, estado};
 })();

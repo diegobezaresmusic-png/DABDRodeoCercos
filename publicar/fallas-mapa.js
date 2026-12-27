@@ -92,6 +92,23 @@ window.FALLAS_MAPA = function (api) {
 .f-confirma{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
 /* plan por etapas */
 .f-tabs.tres{grid-template-columns:1fr 1fr 1fr}
+.f-sub{display:flex;gap:6px;margin:8px 0 4px}
+.f-sub button{flex:1;border:1px solid var(--rule);border-radius:99px;padding:6px 8px;background:none;color:var(--muted);font:600 13px var(--f-body);cursor:pointer}
+.f-sub button[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.f-big.med{background:#E86A10;box-shadow:0 6px 16px rgba(232,106,16,.25)}
+.f-big.med[aria-pressed="true"]{background:var(--chip);color:var(--fg);box-shadow:none}
+.f-mapbtn.med{background:#E86A10}
+.f-mapbtn.med[aria-pressed="true"]{background:#fff;color:#B4500A}
+.f-ico.med{background:#E86A10}
+.f-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f-dos label{display:block;font:600 12.5px var(--f-body);color:var(--muted)}
+.f-dos input{margin-top:4px}
+.f-dirs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-dir{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:1.5px solid var(--rule);background:var(--bg);color:var(--fg);font:600 13.5px/1.2 var(--f-body);cursor:pointer;text-align:left}
+.f-dir svg{flex:none;width:30px;height:30px}
+.f-dir[aria-pressed="true"]{border-color:#E86A10;box-shadow:inset 0 0 0 1px #E86A10;background:color-mix(in srgb,#E86A10 12%,var(--bg))}
+.f-dir.ninguna{grid-column:1/-1;justify-content:center;font-weight:500;color:var(--muted)}
+.f-hoja input[type=text]+.f-lbl{margin-top:14px}
 .f-intro{margin:10px 0 8px;color:var(--muted);font-size:13.5px;line-height:1.4}
 .f-etapa{display:flex;align-items:center;gap:4px;border-top:1px solid var(--rule)}
 .f-list li:first-child .f-etapa{border-top:0}
@@ -173,7 +190,7 @@ window.FALLAS_MAPA = function (api) {
   }
 
   /* ---------- estado ---------- */
-  let todas = [], est = F.estado(), filtro = 'pendientes', marcando = false, borrador = null, hoja = null, sel = null, mostrarPines = true;
+  let todas = [], meds = [], est = F.estado(), filtro = 'pendientes', marcando = false, midiendo = false, borrM = null, borrador = null, hoja = null, sel = null, mostrarPines = true;
   const pend = () => todas.filter(f => f.estado !== 'reparada');
   const orden = (a, b) => (F.URGENCIA[F.tipoDe(a).efecto] - F.URGENCIA[F.tipoDe(b).efecto]) || String(b.creado).localeCompare(String(a.creado));
 
@@ -206,7 +223,7 @@ window.FALLAS_MAPA = function (api) {
   /* botón sobre el mapa (en el celular la tarjeta queda abajo del mapa) */
   const movil = () => matchMedia('(max-width:900px)').matches;
   const mapBtn = FALLAS ? h('button', 'f-mapbtn') : null;
-  if (mapBtn) { mapBtn.type = 'button'; mapBtn.onclick = () => ponerMarcando(!marcando); $('mapwrap').appendChild(mapBtn); }
+  if (mapBtn) { mapBtn.type = 'button'; mapBtn.onclick = () => filtro === 'mediciones' ? ponerMidiendo(!midiendo) : ponerMarcando(!marcando); $('mapwrap').appendChild(mapBtn); }
 
   /* ---------- tarjeta del panel ---------- */
   const card = h('section', 'card f-card'); card.setAttribute('aria-live', 'polite');
@@ -234,31 +251,41 @@ window.FALLAS_MAPA = function (api) {
   }
   function pintarTarjeta() {
     card.replaceChildren();
-    const p = pend(), t2 = h('h2', null, 'Fallas'), n = h('span', 'f-cuenta' + (p.length ? '' : ' cero'), p.length ? p.length + (p.length === 1 ? ' pendiente' : ' pendientes') : 'Todo bien');
+    const p = pend(), t2 = h('h2', null, FALLAS ? 'Mantenimiento' : 'Fallas'), n = h('span', 'f-cuenta' + (p.length ? '' : ' cero'), p.length ? p.length + (p.length === 1 ? ' pendiente' : ' pendientes') : 'Todo bien');
     t2.appendChild(n); card.appendChild(t2);
     resumen(card);
     if (!FALLAS) {
-      const a = h('a', 'f-link', p.length ? 'Ver y reparar fallas' : 'Abrir Fallas'); a.href = '/fallas/'; card.appendChild(a);
+      const a = h('a', 'f-link', p.length ? 'Ver y reparar fallas' : 'Abrir Mantenimiento'); a.href = '/fallas/'; card.appendChild(a);
       const lb = h('label', 'f-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = mostrarPines;
       cb.onchange = () => { mostrarPines = cb.checked; pintarPines(); };
       lb.append(cb, document.createTextNode('Mostrar fallas en el mapa')); card.appendChild(lb);
       return;
     }
-    const b = h('button', 'f-big'); b.type = 'button'; b.setAttribute('aria-pressed', marcando ? 'true' : 'false');
-    b.innerHTML = ICONO_PIN; b.appendChild(document.createTextNode(marcando ? 'Cancelar reporte' : 'Reportar falla'));
-    b.onclick = () => { ponerMarcando(!marcando); if (marcando && movil()) $('mapwrap').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+    const enMed = filtro === 'mediciones', activo = enMed ? midiendo : marcando;
+    const b = h('button', 'f-big' + (enMed ? ' med' : '')); b.type = 'button'; b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    b.innerHTML = enMed ? ICONO_MED : ICONO_PIN; b.appendChild(document.createTextNode(activo ? 'Cancelar' : enMed ? 'Anotar medición' : 'Reportar falla'));
+    b.onclick = () => { enMed ? ponerMidiendo(!midiendo) : ponerMarcando(!marcando); if ((enMed ? midiendo : marcando) && movil()) $('mapwrap').scrollIntoView({behavior: 'smooth', block: 'start'}); };
     card.appendChild(b);
-    mapBtn.setAttribute('aria-pressed', marcando ? 'true' : 'false');
-    mapBtn.innerHTML = marcando ? '' : ICONO_PIN; mapBtn.appendChild(document.createTextNode(marcando ? 'Cancelar' : 'Reportar falla'));
+    mapBtn.className = 'f-mapbtn' + (enMed ? ' med' : '');
+    mapBtn.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    mapBtn.innerHTML = activo ? '' : enMed ? ICONO_MED : ICONO_PIN; mapBtn.appendChild(document.createTextNode(activo ? 'Cancelar' : enMed ? 'Anotar medición' : 'Reportar falla'));
     const s = textoSync(), ps = h('p', 'f-sync' + (s.alerta ? ' alerta' : ''), s.t); card.appendChild(ps);
     const rep = todas.filter(f => f.estado === 'reparada');
+    const sec = filtro === 'pendientes' || filtro === 'reparadas' ? 'fallas' : filtro;
     const tabs = h('div', 'f-tabs' + (PL ? ' tres' : '')); tabs.setAttribute('role', 'tablist');
-    [['pendientes', 'Pendientes (' + p.length + ')'], ['reparadas', 'Reparadas (' + rep.length + ')']].concat(PL ? [['plan', 'Plan']] : []).forEach(([id, txt]) => {
-      const t = h('button', 'f-tab', txt); t.type = 'button'; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', filtro === id ? 'true' : 'false');
-      t.onclick = () => { filtro = id; pintar(); }; tabs.appendChild(t);
+    [['fallas', 'Fallas (' + p.length + ')'], ['mediciones', 'Mediciones (' + meds.length + ')']].concat(PL ? [['plan', 'Plan']] : []).forEach(([id, txt]) => {
+      const t = h('button', 'f-tab', txt); t.type = 'button'; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', sec === id ? 'true' : 'false');
+      t.onclick = () => { if (sec === id) return; if (marcando) ponerMarcando(false); if (midiendo) ponerMidiendo(false); if (hojaEl && hoja !== 'etapa') cerrarHoja(); filtro = id === 'fallas' ? 'pendientes' : id; pintar(); }; tabs.appendChild(t);
     });
     card.appendChild(tabs);
     if (filtro === 'plan') { pintarPlan(card); return; }
+    if (filtro === 'mediciones') { pintarMediciones(card); return; }
+    const sub = h('div', 'f-sub');
+    [['pendientes', 'Pendientes (' + p.length + ')'], ['reparadas', 'Reparadas (' + rep.length + ')']].forEach(([id, txt]) => {
+      const t = h('button', null, txt); t.type = 'button'; t.setAttribute('aria-pressed', filtro === id ? 'true' : 'false');
+      t.onclick = () => { filtro = id; pintar(); }; sub.appendChild(t);
+    });
+    card.appendChild(sub);
     const ver = (filtro === 'pendientes' ? p : rep).slice().sort(filtro === 'pendientes' ? orden : (a, b) => String(b.reparado).localeCompare(String(a.reparado)));
     if (!ver.length) { card.appendChild(h('p', 'f-vacio', filtro === 'pendientes' ? 'No hay fallas pendientes. Si encuentras una, toca «Reportar falla».' : 'Todavía no hay fallas reparadas.')); return; }
     const ul = h('ul', 'f-list');
@@ -277,18 +304,18 @@ window.FALLAS_MAPA = function (api) {
 
   /* ---------- hoja ---------- */
   let hojaEl = null;
-  function cerrarHoja() { if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null; borrador = null; sel = null; if (etapaSel != null) { etapaSel = null; if (PA) PA.restaurar(); } pintar(); }
+  function cerrarHoja() { if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null; borrador = null; sel = null; borrM = null; selM = null; if (etapaSel != null) { etapaSel = null; if (PA) PA.restaurar(); } pintar(); }
   function nuevaHoja(titulo, ico) {
     if (hojaEl) hojaEl.remove();
     hojaEl = h('div', 'f-hoja'); hojaEl.setAttribute('role', 'dialog'); hojaEl.setAttribute('aria-label', titulo);
     const t = h('h3');
     if (ico) t.appendChild(ico);
     t.appendChild(document.createTextNode(titulo));
-    const x = h('button', 'f-x'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.innerHTML = ICONO_X; x.onclick = () => { if (hoja === 'nueva') ponerMarcando(false); else cerrarHoja(); };
+    const x = h('button', 'f-x'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.innerHTML = ICONO_X; x.onclick = () => { if (hoja === 'nueva') ponerMarcando(false); else if (hoja === 'nuevaM') ponerMidiendo(false); else cerrarHoja(); };
     hojaEl.append(x, t); document.body.appendChild(hojaEl);
     return hojaEl;
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && hojaEl) { if (hoja === 'nueva') ponerMarcando(false); else cerrarHoja(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && hojaEl) { if (hoja === 'nueva') ponerMarcando(false); else if (hoja === 'nuevaM') ponerMidiendo(false); else cerrarHoja(); } });
 
   // Campo de foto: botón para tomarla (o elegirla) y vista previa. Devuelve () => dataURL|null.
   function campoFoto(cont, msg) {
@@ -371,6 +398,7 @@ window.FALLAS_MAPA = function (api) {
   function ponerMarcando(on) {
     marcando = on; svg.classList.toggle('f-marcando', on);
     const hint = $('hint');
+    if (on && midiendo) ponerMidiendo(false);
     if (on) { hint.textContent = 'Toca en el mapa el lugar de la falla.'; hint.hidden = false; if (hojaEl) { hojaEl.remove(); hojaEl = null; hoja = null; } sel = null;
       const g = gpsPos(); if (g) { pintar(); ponerBorrador(g.x, g.y, 3); return; } }
     else { hint.hidden = true; if (hoja === 'nueva') { hojaEl.remove(); hojaEl = null; hoja = null; } borrador = null; }
@@ -596,13 +624,207 @@ window.FALLAS_MAPA = function (api) {
     pintarPines(); pintarTarjeta();
   }
 
+  /* ---------- mediciones: lo que marca el buscador de fallas (kV, amperes y hacia dónde marca tierra) ---------- */
+  const ICONO_MED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 16 4-5"/><path d="M4 20h16"/></svg>';
+  const COLS = ['#E86A10', '#2E8BFF', '#9B5DE5', '#2BB673'];
+  let selM = null;
+  const gM = el('g', {id: 'g-med'}, $('vp'));
+  const MARCAS = [];
+  api.alEscalar(k => MARCAS.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${k.toFixed(4)})`)));
+  const etiqueta = m => [m.kv != null ? m.kv + ' kV' : '', m.a != null ? m.a + ' A' : ''].filter(Boolean).join(' · ');
+  // dirección del alambre en ese punto (para ofrecer las dos flechas posibles)
+  function tangente(k, x, y) {
+    const ln = L[k], pts = ln.via === 'br' ? [ln.pa].concat(ln.pts) : fullPts(ln);
+    let best = null;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy || 1;
+      let s = ((x - a[0]) * dx + (y - a[1]) * dy) / q; s = Math.max(0, Math.min(1, s));
+      const d = Math.hypot(a[0] + s * dx - x, a[1] + s * dy - y);
+      if (!best || d < best.d) best = {d, dx, dy};
+    }
+    if (!best) return null;
+    const n = Math.hypot(best.dx, best.dy) || 1;
+    return [best.dx / n, best.dy / n];
+  }
+  const RUMBOS = ['el este', 'el noreste', 'el norte', 'el noroeste', 'el oeste', 'el suroeste', 'el sur', 'el sureste'];
+  const rumbo = d => RUMBOS[((Math.round(Math.atan2(-d[1], d[0]) / (Math.PI / 4)) % 8) + 8) % 8];
+  const flechaSvg = (d, col) => {
+    const ang = Math.atan2(d[1], d[0]) * 180 / Math.PI;
+    return `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g transform="rotate(${ang.toFixed(1)})"><path d="M-8 0H5" stroke="${col}" stroke-width="3.2" stroke-linecap="round"/><path d="M0-6 7 0 0 6" fill="none" stroke="${col}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  };
+  function flechaMapa(g, d, col, n) {
+    const LA = 34, ex = d[0] * LA, ey = d[1] * LA, ang = Math.atan2(d[1], d[0]) * 180 / Math.PI;
+    el('line', {x1: 0, y1: 0, x2: ex, y2: ey, stroke: '#000', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .5}, g);
+    el('line', {x1: 0, y1: 0, x2: ex, y2: ey, stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round'}, g);
+    el('path', {d: 'M-9-8 3 0-9 8z', fill: col, stroke: '#000', 'stroke-width': 1.2, 'stroke-linejoin': 'round', transform: `translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${ang.toFixed(1)})`}, g);
+    if (n) {
+      const c = el('g', {transform: `translate(${(ex + d[0] * 15).toFixed(1)} ${(ey + d[1] * 15).toFixed(1)})`}, g);
+      el('circle', {r: 9, fill: col, stroke: '#fff', 'stroke-width': 1.5}, c);
+      const tx = el('text', {'text-anchor': 'middle', y: 4.5, fill: '#fff', 'font-size': 12, 'font-weight': 800, 'font-family': 'system-ui,sans-serif'}, c); tx.textContent = n;
+    }
+  }
+  function marca(x, y, m, opciones) {
+    const g = el('g', {class: 'f-pin'}, gM);
+    if (opciones) opciones.forEach((d, i) => flechaMapa(g, d, COLS[i], i + 1));
+    else if (m.dir) flechaMapa(g, m.dir, COLS[0]);
+    el('circle', {r: 6, fill: COLS[0], stroke: '#fff', 'stroke-width': 2}, g);
+    const txt = !opciones && etiqueta(m);
+    if (txt) {
+      const w = txt.length * 7 + 14, yy = m.dir && m.dir[1] < -0.4 ? 12 : -32;   // la etiqueta del lado contrario a la flecha
+      el('rect', {x: -w / 2, y: yy, width: w, height: 20, rx: 6, fill: 'rgba(10,16,13,.88)', stroke: COLS[0], 'stroke-width': 1.2}, g);
+      const tx = el('text', {x: 0, y: yy + 14, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12, 'font-weight': 700, 'font-family': 'system-ui,sans-serif'}, g); tx.textContent = txt;
+    }
+    MARCAS.push({g, x, y});
+    return g;
+  }
+  function pintarMed() {
+    gM.replaceChildren(); MARCAS.length = 0;
+    if (FALLAS && filtro === 'mediciones') meds.forEach(m => {
+      const g = marca(m.x, m.y, m);
+      const ti = document.createElementNS(NS, 'title'); ti.textContent = 'Medición: ' + (etiqueta(m) || '—'); g.prepend(ti);
+      g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved || midiendo) return; abrirVerM(m.id); });
+    });
+    if (borrM) marca(borrM.x, borrM.y, borrM, borrM.dir || borrM.sinDir ? null : borrM.opc);
+    api.reescalar();
+  }
+
+  function ponerMidiendo(on) {
+    if (on && marcando) ponerMarcando(false);
+    midiendo = on; svg.classList.toggle('f-marcando', on);
+    const hint = $('hint');
+    if (on) {
+      hint.textContent = 'Toca en el mapa dónde mediste.'; hint.hidden = false;
+      if (hojaEl) { hojaEl.remove(); hojaEl = null; hoja = null; } selM = null;
+      const g = gpsPos(); if (g) { pintar(); ponerBorrM(g.x, g.y, 3); return; }
+    } else { hint.hidden = true; if (hoja === 'nuevaM') { hojaEl.remove(); hojaEl = null; hoja = null; } borrM = null; }
+    pintar();
+  }
+  svg.addEventListener('click', e => {
+    if (!FALLAS || !midiendo) return;
+    e.stopPropagation(); e.preventDefault(); if (api.drag.moved) return;
+    const p = toSvg(e.clientX, e.clientY);
+    ponerBorrM((p.x - view.tx) / view.s, (p.y - view.ty) / view.s);
+  }, true);
+  function ponerBorrM(x, y, zoom) {
+    const ln = lineaCerca(x, y, 30 * api.symK());
+    const t = ln ? tangente(ln.k, ln.pt[0], ln.pt[1]) : null;
+    borrM = Object.assign(borrM || {}, ln ? {x: ln.pt[0], y: ln.pt[1], linea: L[ln.k].name} : {x, y, linea: ''},
+      {opc: t ? [t, [-t[0], -t[1]]] : [[0, -1], [1, 0], [0, 1], [-1, 0]], dir: null});
+    $('hint').hidden = true;
+    if (hoja !== 'nuevaM') { abrirNuevaM(); if (movil() || zoom) api.focusAt(borrM.x, borrM.y, Math.max(view.s, zoom || 2)); }
+    else { hojaEl._pos(); if (zoom) api.focusAt(borrM.x, borrM.y, Math.max(view.s, zoom)); }
+    pintarMed();
+  }
+  function abrirNuevaM() {
+    hoja = 'nuevaM';
+    const ic = h('span', 'f-ico med'); ic.innerHTML = ICONO_MED;
+    const hj = nuevaHoja('Nueva medición', ic);
+    const cerca = h('p', 'f-cerca'); hj.appendChild(cerca);
+    if (gpsPos()) {
+      const gb = h('button', 'f-gps', 'Poner donde estoy (GPS)'); gb.type = 'button';
+      gb.onclick = () => { const g = gpsPos(); if (g) ponerBorrM(g.x, g.y, 3); };
+      hj.append(gb, h('p', 'f-nota-gps', 'Si no quedó en el lugar exacto, toca el mapa para moverla.'));
+    }
+    hj.appendChild(h('span', 'f-lbl', 'Lo que marcó el aparato'));
+    const dos = h('div', 'f-dos');
+    const campo = (lab, ph, max) => {
+      const l = h('label', null, lab), i = h('input'); i.type = 'number'; i.inputMode = 'decimal'; i.step = 'any'; i.min = '0'; i.max = String(max); i.placeholder = ph;
+      l.appendChild(i); dos.appendChild(l); return i;
+    };
+    const kvI = campo('Voltaje (kV)', 'Ej: 6.5', 30), aI = campo('Amperes (A)', 'Ej: 12', 200);
+    hj.appendChild(dos);
+    hj.appendChild(h('span', 'f-lbl', '¿Hacia dónde marca tierra?'));
+    const dirs = h('div', 'f-dirs'); hj.appendChild(dirs);
+    const tip = h('p', 'f-tip', 'Las flechas con número también se ven en el mapa. Elige la que marcó el aparato.'); hj.appendChild(tip);
+    const pintarDirs = () => {
+      dirs.replaceChildren();
+      borrM.opc.forEach((d, i) => {
+        const b = h('button', 'f-dir'); b.type = 'button'; b.setAttribute('aria-pressed', borrM.dir === d ? 'true' : 'false');
+        b.innerHTML = flechaSvg(d, COLS[i]); b.appendChild(document.createTextNode((i + 1) + '. Hacia ' + rumbo(d)));
+        b.onclick = () => { borrM.dir = borrM.dir === d ? null : d; borrM.sinDir = false; pintarDirs(); pintarMed(); };
+        dirs.appendChild(b);
+      });
+      const n = h('button', 'f-dir ninguna', 'No marcó dirección'); n.type = 'button'; n.setAttribute('aria-pressed', borrM.sinDir ? 'true' : 'false');
+      n.onclick = () => { borrM.sinDir = !borrM.sinDir; borrM.dir = null; pintarDirs(); pintarMed(); };
+      dirs.appendChild(n);
+    };
+    hj._pos = () => {
+      cerca.className = 'f-cerca' + (borrM.linea ? '' : ' alerta');
+      cerca.textContent = borrM.linea ? 'Cerca de: ' + borrM.linea : 'No hay cerco justo aquí. Toca más cerca de la línea si mediste en un cerco.';
+      pintarDirs();
+    };
+    hj._pos();
+    hj.appendChild(h('span', 'f-lbl', 'Nota (opcional)'));
+    const notaI = h('input'); notaI.type = 'text'; notaI.maxLength = 200; notaI.placeholder = 'Ej: después del switch S6'; hj.appendChild(notaI);
+    const quien = campoNombre(hj);
+    const acc = h('div', 'f-acc'), msg = h('p', 'f-msg');
+    const g = h('button', 'f-big med'); g.type = 'button'; g.innerHTML = ICONO_MED; g.appendChild(document.createTextNode('Guardar medición'));
+    g.onclick = () => {
+      const num = i => { const v = i.value.trim(); return v === '' ? null : parseFloat(v.replace(',', '.')); };
+      const kv = num(kvI), a = num(aI);
+      if (kv == null && a == null) { msg.textContent = 'Anota al menos el voltaje o los amperes.'; return; }
+      if ((kv != null && !(kv >= 0 && kv <= 30)) || (a != null && !(a >= 0 && a <= 200))) { msg.textContent = 'Revisa los números: el voltaje va de 0 a 30 kV y los amperes de 0 a 200.'; return; }
+      if (!borrM.dir && !borrM.sinDir) { msg.textContent = 'Elige hacia dónde marcó tierra, o «No marcó dirección».'; return; }
+      const nom = quien(); if (!nom) { msg.textContent = 'Escribe tu nombre.'; return; }
+      const r = F.medir({x: +borrM.x.toFixed(1), y: +borrM.y.toFixed(1), linea: borrM.linea, kv, a,
+        dir: borrM.dir ? [+borrM.dir[0].toFixed(4), +borrM.dir[1].toFixed(4)] : null, nota: notaI.value.trim(), midio: nom});
+      if (!r.ok) { msg.textContent = r.motivo; return; }
+      midiendo = false; svg.classList.remove('f-marcando'); borrM = null;
+      if (hojaEl) hojaEl.remove(); hojaEl = null; hoja = null;
+      if (window.Cerco && Cerco.aviso) Cerco.aviso('Medición guardada.');
+      pintar();
+    };
+    acc.appendChild(g); hj.append(acc, msg);
+  }
+  function pintarMediciones(cont) {
+    cont.appendChild(h('p', 'f-intro', 'Anota lo que marca el buscador de fallas: voltaje, amperes y hacia dónde marca tierra. En el mapa, la flecha apunta hacia la posible tierra.'));
+    if (!meds.length) { cont.appendChild(h('p', 'f-vacio', 'Todavía no hay mediciones. Toca «Anotar medición».')); return; }
+    const ul = h('ul', 'f-list');
+    meds.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado))).forEach(m => {
+      const li = h('li'), r = h('button', 'f-row' + (selM === m.id ? ' hl' : '')); r.type = 'button';
+      const ic = h('span', 'f-ico med'); ic.innerHTML = m.dir ? flechaSvg(m.dir, '#fff') : ICONO_MED;
+      const tx = h('span'); tx.appendChild(h('b', null, etiqueta(m) || 'Medición'));
+      tx.appendChild(h('small', null, (m.dir ? 'Tierra hacia ' + rumbo(m.dir) + ' · ' : '') + (m.linea ? m.linea + ' · ' : '') + (m.midio || '—') + ' · ' + cuando(m.creado)));
+      r.append(ic, tx, h('span', 'f-mini', ''));
+      r.onclick = () => abrirVerM(m.id, true);
+      li.appendChild(r); ul.appendChild(li);
+    });
+    cont.appendChild(ul);
+  }
+  function abrirVerM(id, acercar) {
+    const m = meds.find(x => x.id === id); if (!m) return;
+    if (midiendo) ponerMidiendo(false);
+    hoja = 'verM'; selM = id; borrM = null;
+    if (acercar) api.focusAt(m.x, m.y, 3);
+    const ic = h('span', 'f-ico med'); ic.innerHTML = ICONO_MED;
+    const hj = nuevaHoja(etiqueta(m) || 'Medición', ic);
+    const dato = (k, v) => { const p = h('p', 'f-dato'); p.append(h('span', null, k + ': '), document.createTextNode(v)); hj.appendChild(p); };
+    dato('Voltaje', m.kv != null ? m.kv + ' kV' : '—');
+    dato('Amperes', m.a != null ? m.a + ' A' : '—');
+    dato('Tierra', m.dir ? 'hacia ' + rumbo(m.dir) : 'no marcó dirección');
+    if (m.linea) dato('Cerco', m.linea);
+    dato('Midió', (m.midio || '—') + ' · ' + cuando(m.creado));
+    if (m.nota) hj.appendChild(h('p', 'f-nota', m.nota));
+    const sep = h('div', 'f-sep'), bb = h('button', 'f-borrar', 'Borrar medición'); bb.type = 'button';
+    bb.onclick = () => {
+      sep.replaceChildren();
+      const c = h('div', 'f-confirma'); c.appendChild(h('span', null, '¿Borrar esta medición?'));
+      const si = h('button', 'f-borrar', 'Sí, borrar'); si.type = 'button'; si.onclick = () => { F.borrarMedicion(m.id); if (window.Cerco && Cerco.aviso) Cerco.aviso('Medición borrada.'); cerrarHoja(); };
+      const no = h('button', 'f-borrar', 'No'); no.type = 'button'; no.style.color = 'var(--muted)'; no.onclick = () => abrirVerM(m.id);
+      c.append(si, no); sep.appendChild(c);
+    };
+    sep.appendChild(bb); hj.appendChild(sep);
+    pintar();
+  }
+
   /* ---------- todo junto ---------- */
   function pintar() {
     if (FALLAS) api.ponerEfectos(efectos(pend()));
-    pintarPines(); pintarTarjeta();
+    pintarPines(); pintarMed(); pintarTarjeta();
   }
   F.alCambiar(s => {
-    est = s; todas = s.fallas;
+    est = s; todas = s.fallas; meds = s.mediciones || [];
+    if (hoja === 'verM' && selM && !meds.find(m => m.id === selM)) cerrarHoja();
     if (hoja === 'ver' && sel && !todas.find(f => f.id === sel)) cerrarHoja();
     if (hoja === 'etapa' && etapaSel != null) { abrirEtapa(etapaSel, true); return; }
     pintar();

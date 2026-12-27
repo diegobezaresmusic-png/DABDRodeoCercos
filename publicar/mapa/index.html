@@ -640,8 +640,8 @@ if(MODO==='mapa')(async()=>{let db=null;
   startNotes(db);})();
 
 /* ---------- fallas (sección Fallas y pines en el mapa) ---------- */
-if(MODO==='fallas'){document.title='Fallas del Cerco';document.querySelector('.eyebrow').textContent='Reporte y reparación';
-  document.querySelector('h1').textContent='Fallas del cerco';document.querySelector('.stats').hidden=true;
+if(MODO==='fallas'){document.title='Mantenimiento del Cerco';document.querySelector('.eyebrow').textContent='Fallas, mediciones y plan';
+  document.querySelector('h1').textContent='Mantenimiento';document.querySelector('.stats').hidden=true;
   $('mark').hidden=true;document.querySelector('.fixcard').hidden=true;$('hint').hidden=true;document.body.classList.add('f-modo');}
 function medir(ef){const prev=EFECTOS;EFECTOS=ef;const m=metrosVivos(solve(state.open,ef));EFECTOS=prev;return m;}
 /* ---------- potreros (herramientas/web/potreros.js): relleno de color, número y hectáreas ---------- */
