@@ -17,9 +17,9 @@ NOMBRE = 'Cerco del Rancho'
 COLOR = '#15201A'
 
 APPS = {
-    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
-    'fallas': {'titulo': 'Mantenimiento del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
-    'editor': {'titulo': 'Editor del Cerco', 'scripts': ['/red-mapa.js', '/potreros.js']},
+    'mapa':   {'titulo': 'Mapa del Cerco',   'scripts': ['/simbolos.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
+    'fallas': {'titulo': 'Mantenimiento del Cerco', 'scripts': ['/simbolos.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']},
+    'editor': {'titulo': 'Editor del Cerco', 'scripts': ['/simbolos.js', '/red-mapa.js', '/potreros.js']},
 }
 
 
@@ -169,6 +169,9 @@ HEADERS = '''/*
   Cache-Control: no-cache
 
 /red-mapa.js
+  Cache-Control: no-cache
+
+/simbolos.js
   Cache-Control: no-cache
 
 /fallas.js
@@ -361,9 +364,9 @@ def main():
     shutil.copy2(RAIZ / 'fuente' / 'rancho.jpg', SALIDA / 'datos' / 'rancho.jpg')
     for js in ('cerco.js', 'nube.js', 'fallas.js', 'potreros.js', 'plan.js', 'gps.js'):
         shutil.copy2(RAIZ / 'herramientas' / 'web' / js, SALIDA / js)
-    for js in ('red-mapa.js', 'fallas-mapa.js'):
+    for js in ('simbolos.js', 'red-mapa.js', 'fallas-mapa.js'):
         shutil.copy2(RAIZ / 'fuente' / js, SALIDA / js)
-    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']
+    archivos += ['/datos/cerco.json', '/datos/rancho.jpg', '/cerco.js', '/simbolos.js', '/red-mapa.js', '/potreros.js', '/plan.js', '/gps.js', '/fallas.js', '/fallas-mapa.js']
 
     for app, html in paginas().items():
         cfg = APPS[app]

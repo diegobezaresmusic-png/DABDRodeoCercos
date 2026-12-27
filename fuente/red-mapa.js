@@ -138,7 +138,7 @@ const RED_MAPA = (() => {
     return {
       mpp, size: net.size, gates: unicas(gates, 3), ends: unicas(ends, 2),
       energizers: net.energizers.map(e => ({id: e.id, name: e.name, pos: [r1(e.x), r1(e.y)], off: e.on === false})),
-      lines, switches, abiertos, doubts: [], resolved: [],
+      lines, switches, abiertos, swDe: swId, doubts: [], resolved: [],   // swDe: id de cada switch del editor -> su número en el mapa (S1, S2...)
       barb: net.wires.filter(w => w.kind === 'barb').map(w => ({name: w.name, pts: rp(w.pts), m: Math.round(plen(w.pts) * mpp)})),
     };
   }

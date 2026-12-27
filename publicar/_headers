@@ -26,6 +26,9 @@
 /red-mapa.js
   Cache-Control: no-cache
 
+/simbolos.js
+  Cache-Control: no-cache
+
 /fallas.js
   Cache-Control: no-cache
 

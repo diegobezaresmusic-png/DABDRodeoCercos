@@ -16,6 +16,7 @@
 <script src="/config.js"></script>
 <script src="/nube.js"></script>
 <script src="/cerco.js"></script>
+<script src="/simbolos.js"></script>
 <script src="/red-mapa.js"></script>
 <script src="/potreros.js"></script>
 <style>
@@ -343,9 +344,9 @@ const ROAD = [[733,160],[407,529],[389,550],[352,524],[336,508]];
 const LS_INTRO = 'cerco-intro-v1';
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
-const CIRC_COL = ['#FFF1C9', '#6FE3EE', '#B6F36B', '#FF9EDB', '#FFB36B'];
-const CABLE_COL = '#FFD23F';
-const BARB_COL = '#D9B38C';   // cerca sin corriente (púas u otro alambre)
+const CIRC_COL = SIMBOLOS.COL.circ;
+const CABLE_COL = SIMBOLOS.COL.cable;
+const BARB_COL = SIMBOLOS.COL.barb;   // cerca sin corriente (púas u otro alambre)
 const isBarb = w => !!w && w.kind === 'barb';
 const isEgate = w => !!w && w.kind === 'cable' && !!w.egate;   // puerta blanca: como un switch en puerta (cerrada pasa la corriente)
 const cabV = w => w.egate ? V('gate') : V('cable');
@@ -482,7 +483,7 @@ function initStatic() {
 // un alambre que se acaba pegado a otro (en el poste solo lleva el aislador de porcelana y ya no sigue):
 // llega completo hasta el cruce y lleva un puntito negro chico tantito antes, para no tapar la conexión del otro alambre
 let GAP = new Set();
-const END_R = 4.8;   // tamaño del punto negro de fin de línea (todos iguales)
+const END_R = SIMBOLOS.END_R;   // tamaño del punto negro de fin de línea (todos iguales)
 function tipTouch(w) { const e = w.pts[w.pts.length - 1]; return net.wires.some(o => o !== w && o.kind !== 'cable' && !isBarb(o) && project(e, o.pts).d < 1.5); }
 const drawPts = w => w.pts;
 function endMark(w) { const L = plen(w.pts); return pointAt(w.pts, GAP.has(w.id) ? L - Math.min((4.8 * symF() + 1.5) / view.k, L * 0.3) : L); }
@@ -605,8 +606,8 @@ function encontrarTodos() {
   snack(`Se agregaron ${nuevos.length} potreros${cj ? ` (${cj} parecen callejón)` : ''}. Los menores de ${Potreros.MIN_HA} ha no se agregaron; esos los puedes poner a mano`, true);
   if (popKind === 'pot') renderPop();
 }
-const SYM_REF = 5.7;   // zoom al que los símbolos tienen su tamaño completo (lo eligió Diego)
-const symF = () => Math.max(0.15, Math.min(1, view.k / SYM_REF));
+const SYM_REF = SIMBOLOS.SYM_REF;   // zoom al que los símbolos tienen su tamaño completo (lo eligió Diego)
+const symF = () => SIMBOLOS.tam(view.k);
 function S(x, y, parent, extra, noScale) { const f = noScale ? 1 : symF(); return el('g', Object.assign({transform: `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f / view.k).toFixed(4)})`}, extra || {}), parent); }
 let symRoot = null, symK = 0;
 function renderSyms() {
@@ -625,7 +626,7 @@ function renderSyms() {
       const q = pointAt(w.pts, s); if (!inV(q[0], q[1])) continue;
       // las flechas no siguen la regla de los símbolos: se ven grandes aunque te alejes (como antes)
       const g = S(q[0], q[1], g0, null, true); g.setAttribute('transform', g.getAttribute('transform') + ` rotate(${(q[2] * 180 / Math.PI).toFixed(1)}) scale(${Math.max(0.55, Math.min(1, view.k / 1.6)).toFixed(3)})`);
-      el('path', {d: 'M-4 -4.5 1.5 0 -4 4.5', fill: 'none', stroke: s < live ? '#FF9A3C' : '#9aa29c', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+      SIMBOLOS.flecha(g, s < live);
     }
   });
   if (V('barb')) {   // cerca sin corriente: crucecitas de púas a lo largo, tamaño fijo en pantalla
@@ -635,8 +636,7 @@ function renderSyms() {
       for (let s = bs / 2, n = 0; s < L && n < 600; s += bs, n++) {
         const q = pointAt(w.pts, s); if (!inV(q[0], q[1])) continue;
         const g = S(q[0], q[1], g0, null, true); g.setAttribute('transform', g.getAttribute('transform') + ` rotate(${(q[2] * 180 / Math.PI).toFixed(1)}) scale(${f})`);
-        el('path', {d: 'M-3 -3.5 3 3.5M3 -3.5 -3 3.5', stroke: '#140f08', 'stroke-width': 3.6, 'stroke-linecap': 'round'}, g);
-        el('path', {d: 'M-3 -3.5 3 3.5M3 -3.5 -3 3.5', stroke: BARB_COL, 'stroke-width': 1.8, 'stroke-linecap': 'round'}, g);
+        SIMBOLOS.pua(g);
       }
     });
   }
@@ -655,15 +655,14 @@ function renderSyms() {
     const A = anchorPos(p.a), B = anchorPos(p.b); if (!A || !B) return;
     const isSel = sel && sel.t === 'p' && sel.id === p.id;
     if (isSel) el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#FFC93C', 'stroke-opacity': .5, 'stroke-width': 16, 'stroke-linecap': 'round'}, NSS), g0);
-    el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#fff', 'stroke-width': Math.max(2.5, 8 * symF()), 'stroke-linecap': 'butt'}, NSS), g0);
-    el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#1F6FE5', 'stroke-width': Math.max(1.6, 5 * symF()), 'stroke-linecap': 'butt'}, NSS), g0);
+    SIMBOLOS.puertaCinta(g0, A, B, symF());
   });
   const endsLater = [];   // los fines de línea se dibujan al final: van encima de puertas, switches y cables
   if (V('end')) autoEnds().forEach(w => {   // fin de línea automático (donde se acaba el alambre)
     const e = endMark(w); if (!inV(e[0], e[1])) return;
     endsLater.push(() => { const g = S(e[0], e[1], g0);
       if (sel && sel.t === 'a' && sel.id === w.id) el('circle', {r: 15, fill: 'none', stroke: '#FFC93C', 'stroke-width': 3}, g);
-      el('circle', {r: END_R, fill: '#0b0b0b'}, g); });   // todos los fines de línea se ven igual (si toca otro alambre, va pegado al cruce)
+      SIMBOLOS.fin(g); });   // todos los fines de línea se ven igual (si toca otro alambre, va pegado al cruce)
   });
   if (mode === 'gate' && ctx.a) { const A = anchorPos(ctx.a); if (A) { const g = S(A[0], A[1], g0, null, true); el('circle', {r: 7, fill: '#3D8BFF', stroke: '#fff', 'stroke-width': 2}, g); if (AIM && AIM.pt) el('line', Object.assign({x1: A[0], y1: A[1], x2: AIM.pt[0], y2: AIM.pt[1], stroke: '#3D8BFF', 'stroke-width': 4, 'stroke-dasharray': '7 6', 'stroke-linecap': 'round'}, NSS), g0); } }
   const qCur = mode === 'ask' ? ctx.list[ctx.i] : null;
@@ -674,30 +673,22 @@ function renderSyms() {
     const g = S(x, y, g0);
     if (isSel) { el('circle', {r: 19, fill: 'none', stroke: '#FFC93C', 'stroke-width': 3}, g); el('circle', {r: 19, fill: 'none', stroke: '#FFC93C', 'stroke-width': 2, class: 'pulse', style: 'transform-box:fill-box;transform-origin:center'}, g); }
     if (p.type === 'switch') {
-      const gg = el('g', {transform: `rotate(${(ang * 180 / Math.PI).toFixed(1)})`}, g);
-      el('rect', {x: -10, y: -6.5, width: 20, height: 13, rx: 3.5, fill: p.open ? '#2a0f0d' : '#E5352B', stroke: p.open ? '#FF5147' : '#fff', 'stroke-width': 1.6}, gg);
-      el('path', p.open ? {d: 'M-6 2 L5 -6', stroke: '#FF5147', 'stroke-width': 2.4, 'stroke-linecap': 'round'} : {d: 'M-6 0 H6', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round'}, gg);
+      SIMBOLOS.interruptor(g, ang, p.open);
     } else if (p.type === 'end') {   // fin de línea puesto a mano: se ve igual que el automático
       const w = W(p.on), touch = w && w.kind !== 'cable' && net.wires.some(o => o.id !== w.id && o.kind !== 'cable' && !isBarb(o) && project([x, y], o.pts).d < 1.5);
       endsLater.push(() => { const g2 = S(x, y, g0);
         if (touch) {   // muere pegado a otro alambre: punto del lado de donde viene la corriente, con la orilla tocando el cruce
           const off = 4.8 + 1.5 / symF(), dir = p.s * k / symF() > off + 1 ? -1 : 1;
-          el('circle', {cx: (dir * Math.cos(ang) * off).toFixed(2), cy: (dir * Math.sin(ang) * off).toFixed(2), r: END_R, fill: '#0b0b0b'}, g2);
-        } else el('circle', {r: END_R, fill: '#0b0b0b'}, g2); });
+          SIMBOLOS.fin(g2, (dir * Math.cos(ang) * off).toFixed(2), (dir * Math.sin(ang) * off).toFixed(2));
+        } else SIMBOLOS.fin(g2); });
     } else if (isGate2(p)) {   // manija amarilla a la mitad de la puerta
-      const gg = el('g', {transform: `rotate(${(ang * 180 / Math.PI).toFixed(1)})`}, g);
-      el('rect', {x: -12, y: -4.5, width: 24, height: 9, rx: 4.5, fill: '#1F6FE5', stroke: '#fff', 'stroke-width': 1.8}, gg);
-      el('rect', {x: -15, y: -7.5, width: 4.5, height: 15, rx: 2, fill: '#1F6FE5', stroke: '#fff', 'stroke-width': 1.6}, gg);
-      el('rect', {x: 10.5, y: -7.5, width: 4.5, height: 15, rx: 2, fill: '#1F6FE5', stroke: '#fff', 'stroke-width': 1.6}, gg);
+      SIMBOLOS.puertaManija(g, ang);
     } else if (p.type === 'gate') {
-      const gg = el('g', {transform: `rotate(${(ang * 180 / Math.PI + 90).toFixed(1)})`}, g);
-      el('rect', {x: -8, y: -3.2, width: 16, height: 6.4, rx: 2, fill: '#2F80ED', stroke: p.on ? '#fff' : '#cfe3ff', 'stroke-width': 1.2, 'stroke-dasharray': p.on ? null : '2 2'}, gg);
+      SIMBOLOS.puertaPunto(g, ang, p.on);
     } else if (p.type === 'note') {
       const answered = p.by === 'claude' && p.answer && p.answer.trim();
       const col = p.by === 'claude' ? (answered ? '#3DBE63' : '#9B6BFF') : '#F2F2F2';
-      el('path', {d: 'M0 0 L-4 -7 H-12 a3 3 0 0 1 -3 -3 V-25 a3 3 0 0 1 3 -3 H12 a3 3 0 0 1 3 3 V-10 a3 3 0 0 1 -3 3 H4 Z', fill: col, stroke: '#111', 'stroke-width': 1.2}, g);
-      const t = el('text', {x: 0, y: -13, 'text-anchor': 'middle', style: 'font:700 11.5px system-ui', fill: '#111'}, g);
-      t.textContent = p.by === 'claude' ? (answered ? '✓' : (p.text.match(/^\?\d+/) || ['?'])[0]) : 'Nota';
+      SIMBOLOS.nota(g, col, p.by === 'claude' ? (answered ? '✓' : (p.text.match(/^\?\d+/) || ['?'])[0]) : 'Nota');
     }
   });
   net.wires.forEach(w => {   // cable puente: arco amarillo que brinca de un alambre a otro
@@ -707,35 +698,13 @@ function renderSyms() {
     if (w.egate) {   // puerta blanca: cinta blanca de un alambre al otro, con manija; abierta = punteada y la manija suelta
       const live = SOL.reach[w.id] > 0, isSel = sel && sel.t === 'w' && sel.id === w.id, ang = Math.atan2(B[1] - A[1], B[0] - A[0]);
       if (isSel) el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#FFC93C', 'stroke-opacity': .5, 'stroke-width': 16, 'stroke-linecap': 'round'}, NSS), g0);
-      el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#0b0b0b', 'stroke-opacity': .8, 'stroke-width': Math.max(3.5, 9.5 * symF()), 'stroke-linecap': 'butt'}, NSS), g0);
-      el('line', Object.assign({x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: w.open ? '#b9bfbb' : '#fff', 'stroke-width': Math.max(1.8, 5.5 * symF()), 'stroke-linecap': 'butt', 'stroke-dasharray': w.open ? '6 5' : null}, NSS), g0);
-      const g = S((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, g0), gg = el('g', {transform: `rotate(${(ang * 180 / Math.PI).toFixed(1)})`}, g);
-      if (w.open) {   // manija suelta, colgando
-        const gh = el('g', {transform: 'rotate(-35) translate(0 -9)'}, gg);
-        el('rect', {x: -12, y: -4.5, width: 24, height: 9, rx: 4.5, fill: '#f4f4f4', stroke: '#E5352B', 'stroke-width': 1.8}, gh);
-      } else {
-        el('rect', {x: -12, y: -4.5, width: 24, height: 9, rx: 4.5, fill: '#fff', stroke: '#141414', 'stroke-width': 1.8}, gg);
-        el('rect', {x: -15, y: -7.5, width: 4.5, height: 15, rx: 2, fill: '#fff', stroke: '#141414', 'stroke-width': 1.6}, gg);
-        el('rect', {x: 10.5, y: -7.5, width: 4.5, height: 15, rx: 2, fill: '#fff', stroke: '#141414', 'stroke-width': 1.6}, gg);
-        if (live) { const ga = el('g', {transform: 'translate(0 -13)'}, gg);   // flecha: hacia dónde pasa la corriente
-          el('path', {d: 'M-3.5 -4.2 1.5 0 -3.5 4.2', fill: 'none', stroke: '#1a1300', 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, ga);
-          el('path', {d: 'M-3.5 -4.2 1.5 0 -3.5 4.2', fill: 'none', stroke: '#FF9A3C', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, ga); }
-      }
+      SIMBOLOS.puertaBlancaCinta(g0, A, B, symF(), w.open);
+      SIMBOLOS.puertaBlancaManija(S((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, g0), ang, w.open, live);
       return;
     }
-    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-    const h = Math.max(L * 0.2, 7 * symF() / k), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
-    const cx = mx + nx * h * 2, cy = my + ny * h * 2, px = mx + nx * h, py = my + ny * h;   // punto alto del arco
-    const d = `M${A[0].toFixed(2)} ${A[1].toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${B[0].toFixed(2)} ${B[1].toFixed(2)}`;
     const live = SOL.reach[w.id] >= SOL.len[w.id] - 1e-6 && SOL.reach[w.id] > 0, isSel = sel && sel.t === 'w' && sel.id === w.id;
-    if (isSel) el('path', Object.assign({d, fill: 'none', stroke: '#FFC93C', 'stroke-opacity': .45, 'stroke-width': 16, 'stroke-linecap': 'round'}, NSS), g0);
-    el('path', Object.assign({d, fill: 'none', stroke: '#1a1300', 'stroke-opacity': .8, 'stroke-width': Math.max(2.4, 5 * symF()), 'stroke-linecap': 'round'}, NSS), g0);
-    el('path', Object.assign({d, fill: 'none', stroke: live ? '#FFD23F' : '#9aa29c', 'stroke-width': Math.max(1.4, 3 * symF()), 'stroke-linecap': 'round', 'stroke-dasharray': live ? null : '6 5'}, NSS), g0);
-    [A, B].forEach(q => { const g = S(q[0], q[1], g0); el('circle', {r: 3.6, fill: live ? '#FFD23F' : '#9aa29c', stroke: '#1a1300', 'stroke-width': 1.5}, g); });   // pinzas
-    if (!live) return;   // cable sin corriente: sin flecha
-    const g = S(px, py, g0); g.setAttribute('transform', g.getAttribute('transform') + ` rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})`);
-    el('path', {d: 'M-3.5 -4.2 1.5 0 -3.5 4.2', fill: 'none', stroke: '#1a1300', 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
-    el('path', {d: 'M-3.5 -4.2 1.5 0 -3.5 4.2', fill: 'none', stroke: live ? '#FF9A3C' : '#d0d4d1', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+    if (isSel) { const a = SIMBOLOS.arcoCable(A, B, symF(), k); el('path', Object.assign({d: `M${A[0]} ${A[1]} Q${a.cx} ${a.cy} ${B[0]} ${B[1]}`, fill: 'none', stroke: '#FFC93C', 'stroke-opacity': .45, 'stroke-width': 16, 'stroke-linecap': 'round'}, NSS), g0); }
+    SIMBOLOS.cable(g0, A, B, symF(), k, live, (x, y) => S(x, y, g0));
   });
   endsLater.forEach(f => f());
   potLabels(g0, inV);
@@ -743,9 +712,7 @@ function renderSyms() {
     if (!inV(e.x, e.y) || !V('energizer')) return;
     const isSel = (sel && sel.t === 'e' && sel.id === e.id) || (mode === 'move' && ctx.t === 'e' && ctx.id === e.id);
     const col = circColor(e.id), g = S(e.x, e.y, g0);
-    if (e.on !== false) el('circle', {r: 15, fill: 'none', stroke: col, 'stroke-width': 2, class: 'pulse', style: 'transform-box:fill-box;transform-origin:center'}, g);
-    el('circle', {r: 13, fill: '#141414', stroke: isSel ? '#FFC93C' : e.on === false ? '#FF5147' : col, 'stroke-width': isSel ? 3.5 : 2, 'stroke-dasharray': e.on === false && !isSel ? '4 3' : null}, g);
-    el('path', {d: 'M1.5 -8 -5 1.5 -0.5 1.5 -2 8 5 -1.5 0.5 -1.5 Z', fill: e.on !== false ? '#FFD23F' : '#777'}, g);
+    SIMBOLOS.energizador(g, col, e.on !== false, isSel ? '#FFC93C' : null);
   });
   if (mode === 'shape' && mergeHint) { const g = S(mergeHint.pt[0], mergeHint.pt[1], g0, null, true); el('circle', {r: 16, fill: 'none', stroke: mergeHint.bad ? '#FF5147' : '#3DDC6E', 'stroke-width': 4}, g); }
   // editar forma: puntos y "+" para agregar
@@ -1923,20 +1890,7 @@ function showLegend() {
   const row = (art, txt) => `<li><svg viewBox="0 0 44 26">${art}</svg><span>${txt}</span></li>`;
   modal.hidden = false;
   modal.innerHTML = `<div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">¿Qué es cada cosa?</h2><ul class="legend">
-    ${row('<path d="M4 13H40" stroke="#FFF1C9" stroke-width="3.5"/>', 'Alambre con corriente (circuito interior)')}
-    ${row('<path d="M4 13H40" stroke="#6FE3EE" stroke-width="4"/>', 'Alambre del perímetro, con su propio energizador')}
-    ${row('<path d="M4 13H40" stroke="#9aa29c" stroke-width="3.5" stroke-dasharray="5 4"/>', 'Alambre sin corriente')}
-    ${row('<path d="M4 13H40" stroke="#050706" stroke-width="4.5"/><path d="M4 13H40" stroke="#D9B38C" stroke-width="2.2"/><path d="M9 9.5l4 7M13 9.5l-4 7M20 9.5l4 7M24 9.5l-4 7M31 9.5l4 7M35 9.5l-4 7" stroke="#D9B38C" stroke-width="1.8" stroke-linecap="round"/>', 'Cerca sin corriente: púas u otro alambre (casas, corrales)')}
-    ${row('<path d="M18 7 25 13 18 19" fill="none" stroke="#FF9A3C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>', 'Hacia dónde va la corriente')}
-    ${row('<rect x="12" y="6" width="20" height="14" rx="4" fill="#E5352B" stroke="#fff" stroke-width="1.5"/><path d="M16 13H28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>', 'Switch cerrado: pasa la corriente')}
-    ${row('<rect x="12" y="6" width="20" height="14" rx="4" fill="#2a0f0d" stroke="#FF5147" stroke-width="1.5"/><path d="M16 16 27 9" stroke="#FF5147" stroke-width="2.5" stroke-linecap="round"/>', 'Switch abierto: corta lo que sigue')}
-    ${row('<path d="M2 13H12M32 13H42" stroke="#FFF1C9" stroke-width="3"/><path d="M12 13H32" stroke="#1F6FE5" stroke-width="5"/><circle cx="12" cy="13" r="3" fill="#0b0b0b" stroke="#fff"/><circle cx="32" cy="13" r="3" fill="#0b0b0b" stroke="#fff"/><rect x="15" y="9" width="14" height="8" rx="4" fill="#1F6FE5" stroke="#fff" stroke-width="1.2"/>', 'Puerta (manija): va de un alambre a otro; por ahí no pasa la corriente')}
-    ${row('<path d="M2 13H12M32 13H42" stroke="#FFF1C9" stroke-width="3"/><path d="M12 13H32" stroke="#fff" stroke-width="5"/><rect x="15" y="9" width="14" height="8" rx="4" fill="#fff" stroke="#141414" stroke-width="1.2"/>', 'Puerta con corriente (blanca): como un switch en puerta. Cerrada pasa la corriente; abierta la corta')}
-    ${row('<path d="M2 21H12M32 21H42" stroke="#FFF1C9" stroke-width="2.5"/><path d="M12 21Q22 -1 32 21" fill="none" stroke="#1a1300" stroke-width="6" stroke-linecap="round"/><path d="M12 21Q22 -1 32 21" fill="none" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/><circle cx="12" cy="21" r="3" fill="#FFD23F" stroke="#1a1300"/><circle cx="32" cy="21" r="3" fill="#FFD23F" stroke="#1a1300"/><path d="M20 7.5 23.5 10 20 12.5" fill="none" stroke="#FF9A3C" stroke-width="2" stroke-linecap="round"/>', 'Cable puente: pasa la corriente de un alambre a otro (la flecha dice hacia dónde)')}
-    ${row('<circle cx="22" cy="13" r="10" fill="#141414" stroke="#FFF1C9" stroke-width="2"/><path d="M23.5 6 17.5 14.5 21.5 14.5 20 20 26.5 11.5 22.5 11.5Z" fill="#FFD23F"/>', 'Energizador (de donde sale la corriente)')}
-    ${row('<path d="M4 13H24" stroke="#FFF1C9" stroke-width="3"/><path d="M24 13H40" stroke="#9aa29c" stroke-width="3" stroke-dasharray="4 3"/><circle cx="24" cy="13" r="4.6" fill="#0b0b0b"/>', 'Fin de línea: aquí termina la corriente. Si el alambre llega a otro, va pegado al cruce. Lo puedes poner con «Agregar algo»')}
-    ${row('<rect x="4" y="4" width="36" height="18" rx="3" fill="rgba(120,200,80,.45)" stroke="#fff" stroke-width="1.2"/><rect x="13" y="8" width="18" height="10" rx="3" fill="rgba(10,14,12,.85)"/><text x="22" y="16" text-anchor="middle" style="font:700 7.5px system-ui" fill="#fff">7</text>', 'Potrero: cada color es uno, con su número y sus hectáreas')}
-    ${row('<path d="M2 13H14M30 13H42" stroke="#FFF1C9" stroke-width="3"/><path d="M15 13H29" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 3"/>', 'Paso abierto: tramo de menos de 10 m sin alambre (la app lo marca sola)')}
+    ${SIMBOLOS.LEYENDA.map(([a, x]) => row(a, x)).join('')}
   </ul><button class="b pri huge" id="mok" type="button">Entendido</button></div>`;
   $('mok').onclick = () => { modal.hidden = true; modal.textContent = ''; };
   $('mok').focus();

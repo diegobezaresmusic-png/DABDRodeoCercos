@@ -51,34 +51,31 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1 var(--f-display);letter-spacing:.01e
 #map{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #map.zoomed{touch-action:none}
 #map.dragging{cursor:grabbing}
-.photo{filter:saturate(.92) brightness(.86) contrast(1.04)}
 
 /* fence drawing */
-.barb{fill:none;stroke:#D9B38C;stroke-width:2;stroke-dasharray:5 4;stroke-linecap:round;opacity:.9}
+.barb-case{fill:none;stroke:#050706;stroke-opacity:.75;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.barb{fill:none;stroke:#D9B38C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .nueva{position:fixed;z-index:50;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:min(92vw,440px);padding:10px 10px 10px 14px;border-radius:14px;background:#15201A;color:#EEF2EC;font:14px/1.35 var(--f-body);box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .nueva button{flex:none;border:0;border-radius:10px;padding:10px 14px;background:#F29F05;color:#1D1600;font:700 14px var(--f-body);cursor:pointer}
-.casing{fill:none;stroke:#07100c;stroke-opacity:.55;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
-.wire{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.wire.on{stroke:#FFF1C9}
-.wire.per.on{stroke:#6FE3EE}
-.wire.off{stroke:#8E9590;stroke-dasharray:3 4;stroke-opacity:.85}
-.flow{fill:none;stroke:#FFB21E;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1.5 11;animation:flow 1.15s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-12.5}}
+.casing{fill:none;stroke:#050706;stroke-opacity:.75;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.casing.per{stroke-width:6.5}
+.wire{fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.wire.per{stroke-width:3.6}
+.wire.off{stroke:#9aa29c;stroke-dasharray:5 5}
 .cut{fill:none;stroke:#FF3B30;stroke-opacity:.55;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
 .sel{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .hit{fill:none;stroke:transparent;stroke-width:14;stroke-linecap:round;pointer-events:stroke;cursor:pointer}
-.road{fill:none;stroke:#9C7A55;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.9}
-.road-edge{fill:none;stroke:#3E2E1C;stroke-width:8.3;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.55}
-.bridge-arc{fill:none;stroke:#FFD23F;stroke-width:2.2;stroke-linecap:round}
-.bridge-arc.off{stroke:#B9A766;stroke-dasharray:2 3}
+.road{fill:none;stroke:#C9A15A;stroke-opacity:.55;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+#g-cerco{pointer-events:none}
+#g-cerco .sym-sw,#g-cerco .tt{pointer-events:auto}
 .sym{cursor:default}
 .sym-sw{cursor:pointer}
 .sym-sw:focus{outline:none}
-.sym-sw:focus-visible .ring{stroke:#fff;stroke-width:2.5}
+.sym-sw:focus-visible .sw-caja{stroke:#FFC93C;stroke-width:3}
 .lbl{font:600 11px var(--f-display);letter-spacing:.04em;fill:#fff;paint-order:stroke;stroke:#08100c;stroke-width:3px;stroke-linejoin:round}
 .place{font:700 12px var(--f-display);letter-spacing:.16em;text-transform:uppercase;fill:#F4F1E6;paint-order:stroke;stroke:#08100c;stroke-width:3.5px}
-@keyframes pulse{0%{r:11;opacity:.7}100%{r:24;opacity:0}}
-.pulse{fill:none;stroke-width:2;animation:pulse 1.8s ease-out infinite}
+.pulse{animation:pl 1.4s ease-out infinite}
+@keyframes pl{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.7)}}
 
 /* map overlay controls */
 .mapui{position:absolute;inset:auto 10px 10px auto;display:flex;flex-direction:column;gap:6px}
@@ -112,9 +109,9 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1 var(--f-display);letter-spacing:.01e
 .power p{margin:0;color:var(--muted);font-size:13px}
 .btn{justify-self:start;border:1px solid var(--rule);background:var(--chip);color:var(--fg);border-radius:7px;padding:6px 11px;font:600 13px var(--f-body);cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:0;padding:0;list-style:none}
-.legend li{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
-.legend svg{flex:none;width:30px;height:18px;border-radius:4px;background:#1E2A24}
+.legend{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.3;min-width:0}
+.legend svg{flex:none;width:44px;height:26px;border-radius:5px;background:#3a4a3f}
 .note{margin:8px 0 0;color:var(--muted);font-size:12.5px}
 
 /* correction mode */
@@ -203,8 +200,8 @@ details.plegable>.cuerpo{padding:0 14px 12px}
   .mapwrap{height:auto;width:100%;min-height:0}
   .panel{max-height:none;overflow:visible}
 }
-@media (max-width:420px){ .legend{grid-template-columns:1fr} .hint{font-size:12px} }
-@media (prefers-reduced-motion:reduce){ .flow,.pulse{animation:none} .bar i{transition:none} }
+@media (max-width:420px){ .hint{font-size:12px} }
+@media (prefers-reduced-motion:reduce){ .pulse{animation:none} .bar i{transition:none} }
 </style>
 
 <div class="app">
@@ -235,6 +232,7 @@ details.plegable>.cuerpo{padding:0 14px 12px}
           <g id="g-wire"></g>
           <g id="g-flow"></g>
           <g id="g-hit"></g>
+          <g id="g-cerco"></g>
           <g id="g-sym"></g>
           <g id="g-doubt"></g>
           <g id="g-pins"></g>
@@ -281,18 +279,7 @@ details.plegable>.cuerpo{padding:0 14px 12px}
 
       <section class="card">
         <h2>Simbología</h2>
-        <ul class="legend">
-          <li><svg viewBox="0 0 30 18"><circle cx="15" cy="9" r="7" fill="#151a17" stroke="#FFD23F" stroke-width="1.6"/><path d="M16 3.6 11.6 10h3l-1 4.4 4.6-6.6h-3z" fill="#FFD23F"/></svg>Energizador (2)</li>
-          <li><svg viewBox="0 0 30 18"><path d="M3 9h24" stroke="#FFF1C9" stroke-width="2.2"/><path d="M3 9h24" stroke="#FFB21E" stroke-width="2.4" stroke-dasharray="1.5 6" stroke-linecap="round"/></svg>Cerca con corriente</li>
-          <li><svg viewBox="0 0 30 18"><path d="M3 9h24" stroke="#8E9590" stroke-width="2" stroke-dasharray="3 3"/></svg>Sin corriente</li>
-          <li><svg viewBox="0 0 30 18"><path d="M3 9h24" stroke="#6FE3EE" stroke-width="2.4"/></svg>Cerco perimetral</li>
-          <li><svg viewBox="0 0 30 18"><circle cx="15" cy="9" r="6.5" fill="#D3261E" stroke="#fff" stroke-width="1.4"/><path d="M11 9h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Switch cerrado</li>
-          <li><svg viewBox="0 0 30 18"><circle cx="15" cy="9" r="6.5" fill="#4a1512" stroke="#FF5A50" stroke-width="1.4" stroke-dasharray="2 1.6"/><path d="M11.5 11.5 18.5 6.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Switch abierto</li>
-          <li><svg viewBox="0 0 30 18"><path d="M5 12 Q15 0 25 12" fill="none" stroke="#FFD23F" stroke-width="2.2" stroke-linecap="round"/></svg>Cable sobre puerta</li>
-          <li><svg viewBox="0 0 30 18"><rect x="9" y="3" width="12" height="12" rx="2.5" fill="#2E6BE6" stroke="#fff" stroke-width="1.2"/><path d="M12 6v6M18 6v6M12 9h6" stroke="#fff" stroke-width="1.3"/></svg>Puerta</li>
-          <li><svg viewBox="0 0 30 18"><path d="M3 9h12" stroke="#FFF1C9" stroke-width="2.2"/><circle cx="16" cy="9" r="3" fill="#0b0f0d" stroke="#fff" stroke-width="1.2"/></svg>Fin de línea</li>
-          <li><svg viewBox="0 0 30 18"><path d="M2 9h26" stroke="#3E2E1C" stroke-width="7"/><path d="M2 9h26" stroke="#9C7A55" stroke-width="5"/></svg>Camino de entrada</li>
-        </ul>
+        <ul class="legend" id="leyenda"></ul>
         <p class="note">Medidas aproximadas, calculadas con la escala de Google Earth (400 m). Toca cualquier línea para ver su largo.</p>
       </section>
     </aside>
@@ -355,9 +342,10 @@ const ATT={};ALL.forEach(k=>{const p=L[L[k].parent];if(p&&L[k].pa)ATT[k]=along(f
 
 /* ---------- dibujo fijo ---------- */
 const gRoad=$('g-road'),gCas=$('g-casing'),gWire=$('g-wire'),gFlow=$('g-flow'),gHit=$('g-hit'),gSym=$('g-sym'),gCut=$('g-cut'),gSel=$('g-sel'),gDoubt=$('g-doubt');
-el('polyline',{points:ptsStr(ROAD),class:'road-edge'},gRoad);el('polyline',{points:ptsStr(ROAD),class:'road'},gRoad);
+el('polyline',Object.assign({points:ptsStr(ROAD),class:'road'},NSS),gRoad);
+(NET.barb||[]).forEach(b=>el('polyline',Object.assign({points:ptsStr(b.pts),class:'barb-case'},NSS),gRoad));
 (NET.barb||[]).forEach(b=>{const p=el('polyline',Object.assign({points:ptsStr(b.pts),class:'barb'},NSS),gRoad);const ti=document.createElementNS(NS,'title');ti.textContent=b.name+' · sin corriente · '+fmtM(b.m);p.appendChild(ti);});
-ALL.forEach(k=>el('polyline',Object.assign({points:ptsStr(fullPts(L[k])),class:'casing'},NSS),gCas));
+ALL.forEach(k=>el('polyline',Object.assign({points:ptsStr(fullPts(L[k])),class:'casing'+(L[k].kind==='perimeter'?' per':'')},NSS),gCas));
 
 const tip=$('tip'),wrap=$('mapwrap'),svg=$('map'),vp=$('vp');
 const state={open:new Set(NET.abiertos||[]),live:null};state.live=solve(state.open);
@@ -381,57 +369,111 @@ ALL.forEach(k=>{const h=el('polyline',Object.assign({points:ptsStr(L[k].pts),cla
 const SYMS=[],ESCALAS=[];
 function sym(x,y,cls,parent){const g=el('g',{class:'sym '+(cls||'')},parent||gSym);SYMS.push({g,x,y});return g;}
 const titled=(g,t)=>{const ti=document.createElementNS(NS,'title');ti.textContent=t;g.appendChild(ti);};
-NET.ends.forEach(q=>{const g=sym(q[0],q[1]);titled(g,'Fin de línea');el('circle',{r:3.2,fill:'#0b0f0d',stroke:'#fff','stroke-width':1.3},g);});
-const seenG=new Set();
-NET.gates.forEach(([x,y])=>{const id=Math.round(x)+','+Math.round(y);if(seenG.has(id))return;seenG.add(id);const g=sym(x,y);titled(g,'Puerta');
-  el('rect',{x:-4.5,y:-4.5,width:9,height:9,rx:2,fill:'#2E6BE6',stroke:'#fff','stroke-width':1.1},g);
-  el('path',{d:'M-2-2.2v4.4M2-2.2v4.4M-2 0h4',stroke:'#fff','stroke-width':1.1,fill:'none'},g);});
-/* cablecitos sobre puertas */
-const gArc=el('g',{});gFlow.parentNode.insertBefore(gArc,gHit);
-const CABLES=[];
-ALL.forEach(k=>{const ln=L[k];if(ln.via!=='br')return;const a=ln.pa,b=ln.pts[0],d=gapOf(ln);
-  if(d>=4){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d,bow=Math.min(8,d*.4);
-    const dd=`M${a[0]},${a[1]} Q${mx+nx*bow},${my+ny*bow} ${b[0]},${b[1]}`;
-    el('path',Object.assign({d:dd,class:'bridge-case'},NSS),gArc);
-    CABLES.push({k,path:el('path',Object.assign({d:dd,class:'bridge-arc'},NSS),gArc)});}
-  else{const g=sym((a[0]+b[0])/2,(a[1]+b[1])/2);titled(g,'Cable sobre puerta');
-    el('path',{d:'M-6 2.5 Q0 -7.5 6 2.5',fill:'none',stroke:'#0b0f0d','stroke-width':4.2,'stroke-linecap':'round'},g);
-    CABLES.push({k,glyph:el('path',{d:'M-6 2.5 Q0 -7.5 6 2.5',fill:'none',stroke:'#FFD23F','stroke-width':2,'stroke-linecap':'round'},g)});}});
 PLACES.forEach(p=>{const g=sym(p.x,p.y);el('text',{class:'place','text-anchor':'middle'},g).textContent=p.t;});
-EN.forEach(e=>{const g=sym(e.pos[0],e.pos[1]);titled(g,e.name);const per=e.id==='E2',col=per?'#6FE3EE':'#FFD23F';
-  el('circle',{r:11,class:'pulse',stroke:col},g);el('circle',{r:11,fill:'#151a17',stroke:col,'stroke-width':2},g);
-  el('path',{d:'M1.8-7.2-4.4 1.6H0l-1.6 6 6.6-9.2H.6z',fill:col},g);
-  const t=el('text',per?{class:'lbl',x:-15,y:4,'text-anchor':'end'}:{class:'lbl',x:15,y:15},g);t.textContent=per?'Energizador del perímetro':'Energizador interior';});
-const SW_G={};
-SWITCHES.forEach(sw=>{const g=sym(sw.pos[0],sw.pos[1],'sym-sw');g.setAttribute('tabindex','0');g.setAttribute('role','button');
-  g.setAttribute('aria-label','Switch '+sw.id+': '+sw.name);
-  el('circle',{r:13,fill:'transparent'},g);
-  el('circle',{class:'ring',r:7.5,fill:'#D3261E',stroke:'#fff','stroke-width':1.5},g);
-  el('path',{class:'lever',d:'M-4.2 0h8.4',stroke:'#fff','stroke-width':2.2,'stroke-linecap':'round'},g);
-  el('text',{class:'lbl',x:10,y:-7},g).textContent=sw.id;
-  g.addEventListener('click',e=>{e.stopPropagation();if(drag.moved)return;toggle(sw.id);});
-  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(sw.id);}});
-  g.addEventListener('pointerenter',()=>preview(sw.id));g.addEventListener('pointerleave',()=>preview(null));
-  SW_G[sw.id]=g;});
+
+/* ---------- el cerco dibujado igual que en el editor (símbolos de simbolos.js) ----------
+   Se dibuja desde la red del editor (RAW): puertas con su cinta, puertas blancas, cables puente,
+   switches, fines de línea, energizadores, flechas del flujo y púas. Lo que tiene corriente sale de state.live. */
+const RAW=RED_USADA.net,gCerco=$('g-cerco');
+const colorDe=id=>{const i=EN.findIndex(e=>e.id===id);return i<0?SIMBOLOS.COL.muerto:SIMBOLOS.COL.circ[i%SIMBOLOS.COL.circ.length];};
+const rDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const rLen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=rDist(p[i-1],p[i]);return s;};
+function rAt(p,s){let acc=0;for(let i=1;i<p.length;i++){const l=rDist(p[i-1],p[i]);
+    if(acc+l>=s&&l>0){const t=(s-acc)/l;return [p[i-1][0]+t*(p[i][0]-p[i-1][0]),p[i-1][1]+t*(p[i][1]-p[i-1][1]),Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0])];}acc+=l;}
+  const n=p.length;return [p[n-1][0],p[n-1][1],n>1?Math.atan2(p[n-1][1]-p[n-2][1],p[n-1][0]-p[n-2][0]):0];}
+function rProj(q,p){let best={d:1e9,s:0},acc=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1e-9;
+    let t=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(l*l);t=Math.max(0,Math.min(1,t));const d=Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy);if(d<best.d)best={d,s:acc+t*l};acc+=l;}return best;}
+const RW={};RAW.wires.forEach(w=>RW[w.id]=w);
+const anclaDe=an=>{const w=an&&RW[an.on];return w?rAt(w.pts,Math.min(an.s,rLen(w.pts))):null;};
+function posDe(p){
+  if(p.type==='gate'&&p.a&&p.b){const A=anclaDe(p.a),B=anclaDe(p.b);if(A&&B)return [(A[0]+B[0])/2,(A[1]+B[1])/2,Math.atan2(B[1]-A[1],B[0]-A[0])];}
+  const w=p.on&&RW[p.on];if(w)return rAt(w.pts,Math.min(p.s,rLen(w.pts)));return p.x!=null?[p.x,p.y,0]:null;}
+const esBarb=w=>w.kind==='barb';
+// fines de línea: donde un alambre se acaba sin que otro siga (y los puestos a mano), igual que el editor
+const FINES=RAW.wires.filter(w=>{if(esBarb(w)||w.kind==='cable')return false;const e=w.pts[w.pts.length-1];
+  if(RAW.wires.some(o=>o!==w&&o.from===w.id&&rDist(o.pts[0],e)<2.5))return false;
+  return !RAW.parts.some(q=>q.type==='end'&&q.on===w.id&&rDist(posDe(q),e)<2);});
+const tocaOtro=(q,w)=>RAW.wires.some(o=>o!==w&&o.kind!=='cable'&&!esBarb(o)&&rProj(q,o.pts).d<1.5);
+const PUNTA=new Set(FINES.filter(w=>tocaOtro(w.pts[w.pts.length-1],w)).map(w=>w.id));
+let cercoU=0,cercoRaf=0,cercoPend=false,cercoR=null;   // cercoR: el rectángulo del mapa ya dibujado (con orilla de sobra)
+// hay que volver a dibujar si el zoom cambió o si la vista se sale de lo ya dibujado
+function cercoFalta(u){if(!cercoR||Math.abs(u-cercoU)>cercoU*0.04)return true;
+  const x0=-view.tx/view.s,y0=-view.ty/view.s,x1=(W-view.tx)/view.s,y1=(H-view.ty)/view.s;
+  return x0<cercoR[0]||y0<cercoR[1]||x1>cercoR[2]||y1>cercoR[3];}
+function pedirCerco(){if(cercoRaf)return;cercoRaf=requestAnimationFrame(()=>{cercoRaf=0;pintarCerco();});}
+function pintarCerco(){
+  if(typeof unitPx!=='function')return;
+  const u=unitPx();if(!(u>0))return;cercoU=u;
+  const f=SIMBOLOS.tam(u),live=state.live,foco=document.activeElement&&gCerco.contains(document.activeElement)?document.activeElement.dataset.sw:null;
+  gCerco.replaceChildren();
+  const G=(x,y,parent)=>el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f/u).toFixed(4)})`},parent||gCerco);
+  const G1=(x,y)=>el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(1/u).toFixed(4)})`},gCerco);
+  const vw=W/view.s,vh=H/view.s,mg=Math.max(vw,vh)*0.6;   // se dibuja de más alrededor, para poder arrastrar sin redibujar
+  const x0=-view.tx/view.s-mg,y0=-view.ty/view.s-mg,x1=x0+vw+2*mg,y1=y0+vh+2*mg;cercoR=[x0,y0,x1,y1];
+  const dentro=(x,y)=>x>x0&&x<x1&&y>y0&&y<y1;
+  // flechas del flujo, sobre lo que tiene corriente (si un corte de falla parte la línea, solo hasta el corte)
+  const paso=Math.max(95/u,2),fl=Math.max(0.55,Math.min(1,u/1.6));
+  ALL.forEach(k=>{if(!live.has(k))return;const ln=L[k];if(ln.via==='br')return;
+    const fp=fullPts(ln),cu=EFECTOS.cortes.get(k),Lt=cu!=null?Math.min(cu,largo(fp)):largo(fp);
+    for(let s=Math.min(paso*0.5,Lt/2),n=0;s<Lt&&n<300;s+=paso,n++){const q=rAt(fp,s);if(!dentro(q[0],q[1]))continue;
+      const g=G1(q[0],q[1]);g.setAttribute('transform',g.getAttribute('transform')+` rotate(${(q[2]*180/Math.PI).toFixed(1)}) scale(${fl.toFixed(3)})`);SIMBOLOS.flecha(g,true);}});
+  // cerca sin corriente: crucecitas de púas
+  const bs=Math.max(26/u,0.8),fb=Math.max(0.6,Math.min(1,u/2.5));
+  RAW.wires.forEach(w=>{if(!esBarb(w))return;const Lw=rLen(w.pts);
+    for(let s=bs/2,n=0;s<Lw&&n<600;s+=bs,n++){const q=rAt(w.pts,s);if(!dentro(q[0],q[1]))continue;
+      const g=G1(q[0],q[1]);g.setAttribute('transform',g.getAttribute('transform')+` rotate(${(q[2]*180/Math.PI).toFixed(1)}) scale(${fb.toFixed(3)})`);SIMBOLOS.pua(g);}});
+  // puertas de un alambre al otro: la cinta
+  RAW.parts.forEach(p=>{if(p.type!=='gate'||!p.a||!p.b)return;const A=anclaDe(p.a),B=anclaDe(p.b);if(A&&B)SIMBOLOS.puertaCinta(gCerco,A,B,f);});
+  // switches, puertas y notas (las preguntas de Claude solo se ven en el editor)
+  const despues=[];
+  RAW.parts.forEach(p=>{const q=posDe(p);if(!q||!dentro(q[0],q[1]))return;const [x,y,ang]=q;
+    if(p.type==='switch'){if(!NET.swDe[p.id])return;const id=NET.swDe[p.id],abierto=state.open.has(id),sw=SWITCHES.find(s=>s.id===id);
+      const g=G(x,y);g.setAttribute('class','sym-sw');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.dataset.sw=id;
+      g.setAttribute('aria-label','Switch '+id+(sw?': '+sw.name:''));g.setAttribute('aria-pressed',abierto?'true':'false');
+      el('circle',{r:16,fill:'transparent'},g);SIMBOLOS.interruptor(g,ang,abierto);
+      el('text',{class:'lbl',x:12,y:-9},g).textContent=id;}
+    else if(p.type==='gate'&&p.a&&p.b)SIMBOLOS.puertaManija(G(x,y),ang);
+    else if(p.type==='gate')SIMBOLOS.puertaPunto(G(x,y),ang,p.on);
+    else if(p.type==='end'){const w=RW[p.on],toca=w&&w.kind!=='cable'&&tocaOtro([x,y],w);
+      despues.push(()=>{const g=G(x,y);if(toca){const off=4.8+1.5/f,dir=p.s*u/f>off+1?-1:1;SIMBOLOS.fin(g,(dir*Math.cos(ang)*off).toFixed(2),(dir*Math.sin(ang)*off).toFixed(2));}else SIMBOLOS.fin(g);});}
+    else if(p.type==='note'&&p.by!=='claude'){const g=G(x,y);g.setAttribute('class','tt');SIMBOLOS.nota(g,'#F2F2F2','Nota');titled(g,p.text||'Nota');}});
+  // cables puente y puertas blancas
+  RAW.wires.forEach(w=>{if(w.kind!=='cable')return;const A=w.pts[0],B=w.pts[w.pts.length-1];
+    if(!dentro(A[0],A[1])&&!dentro(B[0],B[1]))return;const viva=live.has(w.id);
+    if(w.egate){SIMBOLOS.puertaBlancaCinta(gCerco,A,B,f,!!w.open);SIMBOLOS.puertaBlancaManija(G((A[0]+B[0])/2,(A[1]+B[1])/2),Math.atan2(B[1]-A[1],B[0]-A[0]),!!w.open,viva);return;}
+    SIMBOLOS.cable(gCerco,A,B,f,u,viva,(x,y)=>G(x,y));});
+  // fines de línea automáticos (encima de puertas y switches)
+  FINES.forEach(w=>{const Lw=rLen(w.pts),e=rAt(w.pts,PUNTA.has(w.id)?Lw-Math.min((4.8*f+1.5)/u,Lw*0.3):Lw);if(dentro(e[0],e[1]))despues.push(()=>SIMBOLOS.fin(G(e[0],e[1])));});
+  despues.forEach(fn=>fn());
+  // energizadores con su nombre
+  RAW.energizers.forEach(e=>{if(!dentro(e.x,e.y))return;const g=G(e.x,e.y);g.setAttribute('class','tt');titled(g,e.name);SIMBOLOS.energizador(g,colorDe(e.id),e.on!==false);
+    el('text',{class:'lbl',x:17,y:5},g).textContent=e.name;});
+  if(foco){const g=gCerco.querySelector(`[data-sw="${foco}"]`);if(g)g.focus({preventScroll:true});}
+}
+// switches: tocar abre o cierra; al pasar el mouse se ve qué se queda sin corriente
+gCerco.addEventListener('click',e=>{const g=e.target.closest('[data-sw]');if(!g||drag.moved)return;e.stopPropagation();toggle(g.dataset.sw);});
+gCerco.addEventListener('keydown',e=>{const g=e.target.closest('[data-sw]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(g.dataset.sw);}});
+gCerco.addEventListener('pointerover',e=>{const g=e.target.closest('[data-sw]');if(g)preview(g.dataset.sw);});
+gCerco.addEventListener('pointerout',e=>{const g=e.target.closest('[data-sw]');if(g&&!g.contains(e.relatedTarget))preview(null);});
+
+// simbología: la misma lista y los mismos dibujos que «¿Qué es cada cosa?» del editor
+$('leyenda').innerHTML=SIMBOLOS.LEYENDA.map(([a,x])=>[a,x.replace(/\s*Lo puedes poner con «Agregar algo»\.?/,'')]).map(([a,x])=>`<li><svg viewBox="0 0 44 26" aria-hidden="true">${a}</svg><span>${x}</span></li>`).join('');
 
 /* ---------- estado ---------- */
 function render(){const live=state.live;gWire.replaceChildren();gFlow.replaceChildren();
   ALL.forEach(k=>{const ln=L[k],on=live.has(k),per=ln.kind==='perimeter',baja=on&&EFECTOS.baja.has(ln.circuit);
     const cls='wire '+(per?' per':'')+(baja?' baja':''),fp=fullPts(ln),cu=on?EFECTOS.cortes.get(k):null;
     const [conC,sinC]=cu!=null?splitAt(fp,cu):[fp,null];
-    el('polyline',Object.assign({points:ptsStr(conC),class:cls+(on?' on':' off')},NSS),gWire);
-    if(on)el('polyline',Object.assign({points:ptsStr(conC),class:'flow'+(baja?' baja':'')},NSS),gFlow);
+    const pl=el('polyline',Object.assign({points:ptsStr(conC),class:cls+(on?' on':' off')},NSS),gWire);
+    if(on&&!baja)pl.style.stroke=colorDe(ln.circuit);
     if(sinC&&sinC.length>1)el('polyline',Object.assign({points:ptsStr(sinC),class:cls+' off'},NSS),gWire);});
-  CABLES.forEach(c=>{const on=live.has(c.k);if(c.path)c.path.setAttribute('class','bridge-arc'+(on?'':' off'));if(c.glyph)c.glyph.setAttribute('stroke',on?'#FFD23F':'#B9A766');});
-  SWITCHES.forEach(sw=>{const g=SW_G[sw.id],open=state.open.has(sw.id),r=g.querySelector('.ring');
-    r.setAttribute('fill',open?'#4a1512':'#D3261E');r.setAttribute('stroke',open?'#FF5A50':'#fff');r.setAttribute('stroke-dasharray',open?'2.4 1.8':'none');
-    g.querySelector('.lever').setAttribute('transform',open?'rotate(-40)':'');g.setAttribute('aria-pressed',open?'true':'false');});
   const onM=metrosVivos(live);$('pw-on').textContent=fmtKm(onM);$('pw-of').textContent='de '+fmtKm(TOTAL);
   $('pw-bar').style.width=(onM/TOTAL*100).toFixed(1)+'%';
   $('pw-circ').replaceChildren(...EN.map(e=>{const d=document.createElement('div');const m=metrosVivos(ALL.filter(k=>L[k].circuit===e.id&&live.has(k)));
     d.textContent=`${e.id==='E2'?'Perímetro':'Interior'}: ${fmtKm(m)} de ${fmtKm(CIRC[e.id]||0)}`;return d;}));
   $('pw-msg').textContent=state.open.size?`Switches abiertos: ${[...state.open].sort((a,b)=>a.slice(1)-b.slice(1)).join(', ')}. Sin corriente: ${fmtM(TOTAL-onM)} de cerca.`:(TOTAL-onM>5?`Todos los switches cerrados. Sin corriente: ${fmtM(TOTAL-onM)} de cerca desconectada.`:'Todos los switches cerrados: toda la cerca tiene corriente.');
   $('reset').disabled=!state.open.size;
+  pintarCerco();
   if(alPintar)alPintar(live,onM);}
 let alPintar=null;
 function recompute(){state.live=solve(state.open);render();}
@@ -443,7 +485,8 @@ function preview(id){gCut.replaceChildren();
 
 $('reset').addEventListener('click',()=>{state.open.clear();recompute();});
 $('st-int').textContent=fmtKm(CIRC.E1||0);$('st-per').textContent=fmtKm(CIRC.E2||0);$('st-sw').textContent=SWITCHES.length;
-$('st-br').textContent=CABLES.length;$('st-gt').textContent=seenG.size;
+$('st-br').textContent=RAW.wires.filter(w=>w.kind==='cable'&&!w.egate).length;
+$('st-gt').textContent=RAW.parts.filter(p=>p.type==='gate').length+RAW.wires.filter(w=>w.kind==='cable'&&w.egate).length;
 
 /* ---------- zoom y arrastre ---------- */
 const W=976,H=1170;let SYM_K=1;
@@ -453,6 +496,7 @@ function unitPx(){const r=svg.getBoundingClientRect();return Math.min(r.width/W,
 function applyView(){clampView();vp.setAttribute('transform',`translate(${view.tx.toFixed(2)} ${view.ty.toFixed(2)}) scale(${view.s.toFixed(4)})`);
   const u=unitPx()||1,k=1/u;SYM_K=k;SYMS.forEach(o=>o.g.setAttribute('transform',`translate(${o.x} ${o.y}) scale(${k.toFixed(4)})`));
   if(typeof scalePins==='function')scalePins();ESCALAS.forEach(f=>f(k));
+  if(cercoFalta(u)){if(ptrs.size)cercoPend=true;else pedirCerco();}
   svg.classList.toggle('zoomed',view.s>1.01);
   const mPerPx=MPP/u,target=mPerPx*110,nice=[10,20,25,50,100,200,250,500,1000].reduce((b,v)=>Math.abs(v-target)<Math.abs(b-target)?v:b,200);
   $('sb-bar').style.width=(nice/mPerPx).toFixed(0)+'px';$('sb-txt').textContent=nice>=1000?(nice/1000)+' km':nice+' m';}
@@ -469,7 +513,7 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set
   if(ptrs.size===2&&drag.pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){zoomAt(toSvg((a.x+b.x)/2,(a.y+b.y)/2),d/drag.pinch.d);drag.pinch.d=d;drag.moved=true;}return;}
   if(drag.active&&view.s>1.01){if(Math.hypot(e.clientX-drag.start.x,e.clientY-drag.start.y)>4){drag.moved=true;svg.classList.add('dragging');if(!svg.hasPointerCapture(e.pointerId))svg.setPointerCapture(e.pointerId);}
     if(drag.moved){const p=toSvg(e.clientX,e.clientY);view.tx+=p.x-drag.last.x;view.ty+=p.y-drag.last.y;applyView();drag.last=toSvg(e.clientX,e.clientY);}}});
-const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)drag.pinch=null;if(!ptrs.size){drag.active=false;svg.classList.remove('dragging');setTimeout(()=>drag.moved=false,0);}};
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)drag.pinch=null;if(!ptrs.size){drag.active=false;svg.classList.remove('dragging');setTimeout(()=>drag.moved=false,0);if(cercoPend){cercoPend=false;pedirCerco();}}};
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
 svg.addEventListener('click',()=>{if(!drag.moved)hideTip();});
 $('zin').addEventListener('click',()=>zoomAt({x:W/2,y:H/2},1.5));
