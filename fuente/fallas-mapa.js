@@ -190,7 +190,7 @@ window.FALLAS_MAPA = function (api) {
   }
 
   /* ---------- estado ---------- */
-  let todas = [], meds = [], est = F.estado(), filtro = 'pendientes', marcando = false, midiendo = false, borrM = null, borrador = null, hoja = null, sel = null, mostrarPines = true;
+  let todas = [], meds = [], est = F.estado(), filtro = 'pendientes', marcando = false, midiendo = false, borrM = null, borrador = null, hoja = null, sel = null, mostrarPines = FALLAS;
   const pend = () => todas.filter(f => f.estado !== 'reparada');
   const orden = (a, b) => (F.URGENCIA[F.tipoDe(a).efecto] - F.URGENCIA[F.tipoDe(b).efecto]) || String(b.creado).localeCompare(String(a.creado));
 
@@ -228,7 +228,21 @@ window.FALLAS_MAPA = function (api) {
   /* ---------- tarjeta del panel ---------- */
   const card = h('section', 'card f-card'); card.setAttribute('aria-live', 'polite');
   const panel = document.querySelector('.panel');
-  panel.insertBefore(card, FALLAS ? panel.firstChild : panel.children[1] || null);
+  if (FALLAS) panel.insertBefore(card, panel.firstChild);
+  // En el mapa (solo para ver): un botón sobre el mapa para mostrar las fallas, apagado al abrir.
+  const capaF = !FALLAS && $('capas') ? h('button') : null, irF = capaF ? h('a', null, 'Ver en Mantenimiento ›') : null;
+  if (capaF) {
+    capaF.type = 'button'; irF.href = '/fallas/'; irF.hidden = true;
+    capaF.onclick = () => { mostrarPines = !mostrarPines; pintarCapa(); pintarPines(); };
+    $('capas').prepend(capaF); capaF.after(irF);
+  }
+  function pintarCapa() {
+    if (!capaF) return;
+    const n = pend().length;
+    capaF.setAttribute('aria-pressed', mostrarPines ? 'true' : 'false');
+    capaF.innerHTML = '<i></i>Fallas'; if (n) capaF.appendChild(h('span', 'cuenta', String(n)));
+    irF.hidden = !(mostrarPines && n);
+  }
 
   function resumen(cont) {
     const p = pend();
@@ -254,13 +268,7 @@ window.FALLAS_MAPA = function (api) {
     const p = pend(), t2 = h('h2', null, FALLAS ? 'Mantenimiento' : 'Fallas'), n = h('span', 'f-cuenta' + (p.length ? '' : ' cero'), p.length ? p.length + (p.length === 1 ? ' pendiente' : ' pendientes') : 'Todo bien');
     t2.appendChild(n); card.appendChild(t2);
     resumen(card);
-    if (!FALLAS) {
-      const a = h('a', 'f-link', p.length ? 'Ver y reparar fallas' : 'Abrir Mantenimiento'); a.href = '/fallas/'; card.appendChild(a);
-      const lb = h('label', 'f-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = mostrarPines;
-      cb.onchange = () => { mostrarPines = cb.checked; pintarPines(); };
-      lb.append(cb, document.createTextNode('Mostrar fallas en el mapa')); card.appendChild(lb);
-      return;
-    }
+    if (!FALLAS) return;
     const enMed = filtro === 'mediciones', activo = enMed ? midiendo : marcando;
     const b = h('button', 'f-big' + (enMed ? ' med' : '')); b.type = 'button'; b.setAttribute('aria-pressed', activo ? 'true' : 'false');
     b.innerHTML = enMed ? ICONO_MED : ICONO_PIN; b.appendChild(document.createTextNode(activo ? 'Cancelar' : enMed ? 'Anotar medición' : 'Reportar falla'));
@@ -820,7 +828,7 @@ window.FALLAS_MAPA = function (api) {
   /* ---------- todo junto ---------- */
   function pintar() {
     if (FALLAS) api.ponerEfectos(efectos(pend()));
-    pintarPines(); pintarMed(); pintarTarjeta();
+    pintarPines(); pintarMed(); pintarTarjeta(); pintarCapa();
   }
   F.alCambiar(s => {
     est = s; todas = s.fallas; meds = s.mediciones || [];

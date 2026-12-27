@@ -176,6 +176,28 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1 var(--f-display);letter-spacing:.01e
 .dz-done{color:var(--fg)}
 .fix-btns{display:flex;flex-wrap:wrap;gap:8px}
 .copy-out{width:100%;margin-top:8px;font:12.5px/1.4 var(--f-data);color:var(--fg);background:var(--chip);border:1px solid var(--rule);border-radius:6px;padding:8px}
+.capas{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px);z-index:4}
+.capas button,.capas a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,13,.82);color:#F2F4EF;font:600 13.5px/1 var(--f-body);cursor:pointer;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.capas button i{width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor}
+.capas button[aria-pressed="true"]{background:#F2F4EF;color:#111;border-color:#fff}
+.capas button[aria-pressed="true"] i{background:currentColor}
+.capas .cuenta{font:700 11.5px/1 var(--f-data);padding:3px 6px;border-radius:99px;background:#D3261E;color:#fff}
+.capas a{background:#D3261E;border-color:#D3261E;color:#fff}
+.vista .hint{top:54px;max-width:calc(100% - 70px)}
+.datos-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);font:600 13.5px var(--f-body);cursor:pointer}
+.datos-btn svg{width:14px;height:14px;transition:transform .15s}
+.datos-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.vista .top{align-items:center}
+.vista .stats{flex-basis:100%;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}
+details.plegable{padding:0}
+details.plegable>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;cursor:pointer;border-radius:10px}
+details.plegable>summary::-webkit-details-marker{display:none}
+details.plegable>summary h2{margin:0}
+details.plegable>summary .res{margin-left:auto;color:var(--muted);font:500 13px var(--f-data);white-space:nowrap}
+details.plegable>summary svg{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .15s}
+details.plegable[open]>summary svg{transform:rotate(180deg)}
+details.plegable>summary:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+details.plegable>.cuerpo{padding:0 14px 12px}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .mapwrap{height:auto;width:100%;min-height:0}
@@ -226,6 +248,7 @@ h1{margin:0;font:700 clamp(28px,4vw,40px)/1 var(--f-display);letter-spacing:.01e
         <button type="button" id="zfit" aria-label="Ver todo el rancho">⤢</button>
       </div>
       <button type="button" class="markbtn" id="mark" aria-pressed="false" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="6.5" r="1.8" fill="currentColor"/></svg><span id="mark-txt">Marcar corrección</span></button>
+      <div class="capas" id="capas" hidden></div>
       <form class="fix-form" id="fix-form" hidden>
         <div class="fix-head"><b id="fix-title">Corrección nueva</b><span id="fix-near"></span></div>
         <label for="fix-tipo">Qué está mal</label>
@@ -554,7 +577,7 @@ function startNotes(db){if(!db){db=localStore();LOCAL=true;}DB=db;
       if(editing&&!notes.find(n=>n.id===editing.id))closeForm();
       renderNotes();statusIdle();},
     err=>{clearTimeout(timer);fixStatus.textContent='No se pudieron cargar las correcciones. Vuelve a abrir el mapa más tarde.';});}
-if(MODO==='mapa')(async()=>{let db=null;
+if(false)(async()=>{let db=null;   // las correcciones ya no se marcan desde el mapa (el mapa es solo para ver)
   try{const use=window.claude&&window.claude.use?window.claude.use('db'):null;
     db=use?await Promise.race([use,new Promise(r=>setTimeout(()=>r(null),4000))]):null;}catch(e){db=null;}
   startNotes(db);})();
@@ -590,12 +613,35 @@ if(window.Potreros&&(RED_USADA.net.potreros||[]).length){
   const pl=(n,a,b)=>n+' '+(n===1?a:b);card.querySelector('p').textContent=pl(de('potrero').length,'potrero','potreros')+' · '+Potreros.fmtHa(ha(de('potrero')))+(de('callejon').length?' · '+pl(de('callejon').length,'callejón','callejones'):'')+(de('corral').length?' · '+pl(de('corral').length,'corral','corrales'):'')+'. Se marcan en el editor, con el botón «Potreros».';
   const pw=document.querySelector('.panel .power');(pw||document.querySelector('.panel').firstElementChild).after(card);
   let potOn=true;card.querySelector('#pot-tog').onclick=e=>{potOn=!potOn;gPot.style.display=gLab.style.display=potOn?'':'none';e.currentTarget.textContent=potOn?'Ocultar potreros':'Mostrar potreros';};
+  if(MODO==='mapa'){potOn=false;gPot.style.display=gLab.style.display='none';card.querySelector('#pot-tog').remove();
+    const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');b.innerHTML='<i></i>Potreros';
+    b.onclick=()=>{potOn=!potOn;gPot.style.display=gLab.style.display=potOn?'':'none';b.setAttribute('aria-pressed',potOn?'true':'false');};
+    $('capas').appendChild(b);}
   applyView();
 }
 if(window.FALLAS_MAPA)FALLAS_MAPA({MODO,L,ALL,EN,NET,el,NS,NSS,ptsStr,fmtM,fmtKm,along,fullPts,toSvg,view,svg,$,drag,focusAt,CIRC_NAME,medir,vivas:ef=>solve(state.open,ef),
   ponerEfectos:ef=>{EFECTOS=ef;recompute();},alPintar:f=>{alPintar=f;render();},alEscalar:f=>ESCALAS.push(f),
   reescalar:()=>ESCALAS.forEach(f=>f(SYM_K)),symK:()=>SYM_K,
   plan:{pot:()=>POTAPI,abrir:ids=>{state.open=new Set(ids);recompute();},restaurar:()=>{state.open=new Set(NET.abiertos||[]);recompute();if(POTAPI)POTAPI.ver(null);}}});
+if(MODO==='mapa'){
+  document.body.classList.add('vista');$('mark').hidden=true;document.querySelector('.fixcard').remove();$('capas').hidden=false;
+  // datos del cerco: escondidos, se ven al tocar el botón
+  const stats=document.querySelector('.stats');stats.hidden=true;stats.id='datos';
+  const db=document.createElement('button');db.type='button';db.className='datos-btn';db.setAttribute('aria-expanded','false');db.setAttribute('aria-controls','datos');
+  db.innerHTML='Datos del cerco <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+  db.onclick=()=>{const v=stats.hidden;stats.hidden=!v;db.setAttribute('aria-expanded',v?'true':'false');};
+  stats.before(db);
+  // cada tarjeta del panel se abre al tocarla
+  const CHEV='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+  document.querySelectorAll('.panel > section.card').forEach(c=>{
+    if(c.hidden)return;const h2=c.querySelector('h2');if(!h2)return;
+    const d=document.createElement('details');d.className=c.className+' plegable';if(c.getAttribute('aria-live'))d.setAttribute('aria-live',c.getAttribute('aria-live'));
+    const s=document.createElement('summary');const body=document.createElement('div');body.className='cuerpo';
+    s.appendChild(h2);const res=document.createElement('span');res.className='res';s.appendChild(res);s.insertAdjacentHTML('beforeend',CHEV);
+    while(c.firstChild)body.appendChild(c.firstChild);d.append(s,body);c.replaceWith(d);
+    if(c.classList.contains('power')){const pon=()=>{res.textContent=$('pw-on').textContent+' con corriente';};pon();new MutationObserver(pon).observe($('pw-on'),{childList:true,characterData:true,subtree:true});}
+  });
+}
 if(window.CercoGPS)CercoGPS.iniciar({svg,vp,view,toSvg,focusAt,MPP,W,H,drag,alEscalar:f=>{ESCALAS.push(f);f(SYM_K);}});
 applyView();render();
 /* por detrás: si hay una versión más nueva del cerco se ofrece actualizar; si no hay respuesta, se avisa y se puede reintentar */
