@@ -631,10 +631,11 @@ if(MODO==='mapa'){
   db.innerHTML='Datos del cerco <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
   db.onclick=()=>{const v=stats.hidden;stats.hidden=!v;db.setAttribute('aria-expanded',v?'true':'false');};
   stats.before(db);
-  // cada tarjeta del panel se abre al tocarla
+}
+{ // cada tarjeta del panel (menos la de Mantenimiento) se abre al tocarla
   const CHEV='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
   document.querySelectorAll('.panel > section.card').forEach(c=>{
-    if(c.hidden)return;const h2=c.querySelector('h2');if(!h2)return;
+    if(c.hidden||c.classList.contains('f-card'))return;const h2=c.querySelector('h2');if(!h2)return;
     const d=document.createElement('details');d.className=c.className+' plegable';if(c.getAttribute('aria-live'))d.setAttribute('aria-live',c.getAttribute('aria-live'));
     const s=document.createElement('summary');const body=document.createElement('div');body.className='cuerpo';
     s.appendChild(h2);const res=document.createElement('span');res.className='res';s.appendChild(res);s.insertAdjacentHTML('beforeend',CHEV);

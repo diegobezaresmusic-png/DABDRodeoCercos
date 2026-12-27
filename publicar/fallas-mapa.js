@@ -95,6 +95,13 @@ window.FALLAS_MAPA = function (api) {
 .f-sub{display:flex;gap:6px;margin:8px 0 4px}
 .f-sub button{flex:1;border:1px solid var(--rule);border-radius:99px;padding:6px 8px;background:none;color:var(--muted);font:600 13px var(--f-body);cursor:pointer}
 .f-sub button[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.f-acciones{position:absolute;top:10px;right:10px;display:flex;gap:8px;z-index:4}
+.f-ac{width:48px;height:48px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.f-ac svg{width:24px;height:24px}
+.f-ac.falla{background:#D3261E}.f-ac.med{background:#E86A10}
+.f-ac[aria-pressed="true"]{background:#fff;color:#111;border-color:#111}
+.f-ac:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.f-modo .hint{max-width:calc(100% - 140px)}
 .f-big.med{background:#E86A10;box-shadow:0 6px 16px rgba(232,106,16,.25)}
 .f-big.med[aria-pressed="true"]{background:var(--chip);color:var(--fg);box-shadow:none}
 .f-mapbtn.med{background:#E86A10}
@@ -222,8 +229,22 @@ window.FALLAS_MAPA = function (api) {
 
   /* botón sobre el mapa (en el celular la tarjeta queda abajo del mapa) */
   const movil = () => matchMedia('(max-width:900px)').matches;
-  const mapBtn = FALLAS ? h('button', 'f-mapbtn') : null;
-  if (mapBtn) { mapBtn.type = 'button'; mapBtn.onclick = () => filtro === 'mediciones' ? ponerMidiendo(!midiendo) : ponerMarcando(!marcando); $('mapwrap').appendChild(mapBtn); }
+  // Dos botones redondos sobre el mapa, en el mismo renglón: rojo = reportar falla, naranja = anotar medición.
+  const acciones = FALLAS ? h('div', 'f-acciones') : null, btnF = FALLAS ? h('button', 'f-ac falla') : null, btnM = FALLAS ? h('button', 'f-ac med') : null;
+  if (acciones) {
+    btnF.type = btnM.type = 'button';
+    btnF.onclick = () => { if (!marcando && (filtro === 'mediciones' || filtro === 'plan')) filtro = 'pendientes'; ponerMarcando(!marcando); };
+    btnM.onclick = () => { if (!midiendo) filtro = 'mediciones'; ponerMidiendo(!midiendo); };
+    acciones.append(btnF, btnM); $('mapwrap').appendChild(acciones);
+  }
+  function pintarAcciones() {
+    if (!acciones) return;
+    const pon = (b, activo, icono, txt) => {
+      b.innerHTML = activo ? ICONO_X : icono; b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+      b.title = activo ? 'Cancelar' : txt; b.setAttribute('aria-label', activo ? 'Cancelar: ' + txt.toLowerCase() : txt);
+    };
+    pon(btnF, marcando, ICONO_PIN, 'Reportar falla'); pon(btnM, midiendo, ICONO_MED, 'Anotar medición');
+  }
 
   /* ---------- tarjeta del panel ---------- */
   const card = h('section', 'card f-card'); card.setAttribute('aria-live', 'polite');
@@ -269,14 +290,7 @@ window.FALLAS_MAPA = function (api) {
     t2.appendChild(n); card.appendChild(t2);
     resumen(card);
     if (!FALLAS) return;
-    const enMed = filtro === 'mediciones', activo = enMed ? midiendo : marcando;
-    const b = h('button', 'f-big' + (enMed ? ' med' : '')); b.type = 'button'; b.setAttribute('aria-pressed', activo ? 'true' : 'false');
-    b.innerHTML = enMed ? ICONO_MED : ICONO_PIN; b.appendChild(document.createTextNode(activo ? 'Cancelar' : enMed ? 'Anotar medición' : 'Reportar falla'));
-    b.onclick = () => { enMed ? ponerMidiendo(!midiendo) : ponerMarcando(!marcando); if ((enMed ? midiendo : marcando) && movil()) $('mapwrap').scrollIntoView({behavior: 'smooth', block: 'start'}); };
-    card.appendChild(b);
-    mapBtn.className = 'f-mapbtn' + (enMed ? ' med' : '');
-    mapBtn.setAttribute('aria-pressed', activo ? 'true' : 'false');
-    mapBtn.innerHTML = activo ? '' : enMed ? ICONO_MED : ICONO_PIN; mapBtn.appendChild(document.createTextNode(activo ? 'Cancelar' : enMed ? 'Anotar medición' : 'Reportar falla'));
+    pintarAcciones();
     const s = textoSync(), ps = h('p', 'f-sync' + (s.alerta ? ' alerta' : ''), s.t); card.appendChild(ps);
     const rep = todas.filter(f => f.estado === 'reparada');
     const sec = filtro === 'pendientes' || filtro === 'reparadas' ? 'fallas' : filtro;
@@ -295,7 +309,7 @@ window.FALLAS_MAPA = function (api) {
     });
     card.appendChild(sub);
     const ver = (filtro === 'pendientes' ? p : rep).slice().sort(filtro === 'pendientes' ? orden : (a, b) => String(b.reparado).localeCompare(String(a.reparado)));
-    if (!ver.length) { card.appendChild(h('p', 'f-vacio', filtro === 'pendientes' ? 'No hay fallas pendientes. Si encuentras una, toca «Reportar falla».' : 'Todavía no hay fallas reparadas.')); return; }
+    if (!ver.length) { card.appendChild(h('p', 'f-vacio', filtro === 'pendientes' ? 'No hay fallas pendientes. Si encuentras una, toca el botón rojo del mapa.' : 'Todavía no hay fallas reparadas.')); return; }
     const ul = h('ul', 'f-list');
     ver.forEach(f => {
       const li = h('li'), r = h('button', 'f-row' + (sel === f.id ? ' hl' : '')); r.type = 'button';
@@ -786,7 +800,7 @@ window.FALLAS_MAPA = function (api) {
   }
   function pintarMediciones(cont) {
     cont.appendChild(h('p', 'f-intro', 'Anota lo que marca el buscador de fallas: voltaje, amperes y hacia dónde marca tierra. En el mapa, la flecha apunta hacia la posible tierra.'));
-    if (!meds.length) { cont.appendChild(h('p', 'f-vacio', 'Todavía no hay mediciones. Toca «Anotar medición».')); return; }
+    if (!meds.length) { cont.appendChild(h('p', 'f-vacio', 'Todavía no hay mediciones. Toca el botón naranja del mapa.')); return; }
     const ul = h('ul', 'f-list');
     meds.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado))).forEach(m => {
       const li = h('li'), r = h('button', 'f-row' + (selM === m.id ? ' hl' : '')); r.type = 'button';
