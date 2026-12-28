@@ -47,6 +47,9 @@ window.FALLAS_MAPA = function (api) {
 #map.f-marcando{cursor:crosshair}
 .f-modo .hint{max-width:calc(100% - 130px)}
 .f-pin{cursor:pointer}
+.f-punto{pointer-events:none;opacity:.55}
+#g-med.lejos .f-etq{display:none}
+#g-med.lejos .f-pin.hl .f-etq{display:inline}
 .f-anillo{transform-box:fill-box;transform-origin:center;animation:f-late 1.3s ease-out infinite}
 @keyframes f-late{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.f-anillo{animation:none}}
@@ -224,12 +227,19 @@ window.FALLAS_MAPA = function (api) {
     PINES.push({g, x, y, f: hl ? 1.5 : 1});
     return g;
   }
+  // falla vista desde Mediciones: un puntito chico y tenue, que no se puede tocar
+  function puntito(x, y, col) {
+    const g = el('g', {class: 'f-punto'}, gF);
+    el('circle', {r: 4, fill: col, stroke: '#fff', 'stroke-width': 1}, g);
+    PINES.push({g, x, y});
+  }
   function pintarPines() {
     gF.replaceChildren(); PINES.length = 0;
     if (mostrarPines) {
       const ver = FALLAS && filtro === 'reparadas' ? todas.filter(f => f.estado === 'reparada') : pend();
       // la elegida va al final, para que quede encima de las demás
       ver.slice().sort((a, b) => (a.id === sel) - (b.id === sel)).forEach(f => {
+        if (FALLAS && filtro === 'mediciones' && f.id !== sel) { puntito(f.x, f.y, COLOR[claseDe(f)]); return; }
         const g = pin(f.x, f.y, claseDe(f), F.tipoDe(f), false, f.id === sel);
         const ti = document.createElementNS(NS, 'title'); ti.textContent = F.tipoDe(f).nombre + (f.linea ? ' · ' + f.linea : ''); g.prepend(ti);
         g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved) return; FALLAS ? abrirVer(f.id) : location.assign('/fallas/#' + f.id); });
@@ -666,9 +676,19 @@ window.FALLAS_MAPA = function (api) {
   /* ---------- mediciones: lo que marca el buscador de fallas (kV, amperes y hacia dónde marca tierra) ---------- */
   const ICONO_MED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 16 4-5"/><path d="M4 20h16"/></svg>';
   const COLS = ['#E86A10', '#2E8BFF', '#9B5DE5', '#2BB673'];
-  let selM = null;
+  let selM = null, rangoM = 'hoy';
+  const DIA = 864e5;
+  const enRango = m => {
+    if (rangoM === 'todas') return true;
+    const c = new Date(m.creado);
+    if (rangoM === 'hoy') return c.toDateString() === new Date().toDateString();
+    return Date.now() - c.getTime() <= 7 * DIA;
+  };
+  const medsVer = () => meds.filter(enRango);
   const gM = el('g', {id: 'g-med'}, $('vp'));
   const MARCAS = [];
+  // de lejos las mediciones son solo un punto; el texto sale al acercarse
+  api.alEscalar(k => gM.classList.toggle('lejos', k > 1.3));
   api.alEscalar(k => MARCAS.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${(k * (o.f || 1)).toFixed(4)})`)));
   const lect = (kv, a) => [kv != null ? kv + ' kV' : '', a != null ? a + ' A' : ''].filter(Boolean).join(' · ');
   const corta = (kv, a) => kv != null ? kv + ' kV' : a != null ? a + ' A' : '—';
@@ -721,15 +741,16 @@ window.FALLAS_MAPA = function (api) {
     const txt = !opciones && etiqueta(m);
     if (txt) {
       const w = txt.length * 7 + 14, yy = m.dir && m.dir[1] < -0.4 ? 12 : -32;   // la etiqueta del lado contrario a la flecha
-      el('rect', {x: -w / 2, y: yy, width: w, height: 20, rx: 6, fill: 'rgba(10,16,13,.88)', stroke: COLS[0], 'stroke-width': 1.2}, g);
-      const tx = el('text', {x: 0, y: yy + 14, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12, 'font-weight': 700, 'font-family': 'system-ui,sans-serif'}, g); tx.textContent = txt;
+      const eq = el('g', {class: 'f-etq'}, g);
+      el('rect', {x: -w / 2, y: yy, width: w, height: 20, rx: 6, fill: 'rgba(10,16,13,.88)', stroke: COLS[0], 'stroke-width': 1.2}, eq);
+      const tx = el('text', {x: 0, y: yy + 14, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12, 'font-weight': 700, 'font-family': 'system-ui,sans-serif'}, eq); tx.textContent = txt;
     }
     MARCAS.push({g, x, y, f: hl ? 1.4 : 1});
     return g;
   }
   function pintarMed() {
     gM.replaceChildren(); MARCAS.length = 0;
-    if (FALLAS && filtro === 'mediciones') meds.slice().sort((a, b) => (a.id === selM) - (b.id === selM)).forEach(m => {
+    if (FALLAS && filtro === 'mediciones') meds.filter(m => enRango(m) || m.id === selM).sort((a, b) => (a.id === selM) - (b.id === selM)).forEach(m => {
       const g = marca(m.x, m.y, m, null, m.id === selM);
       const ti = document.createElementNS(NS, 'title'); ti.textContent = 'Medición: ' + (etiqueta(m) || '—'); g.prepend(ti);
       g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved || midiendo) return; abrirVerM(m.id); });
@@ -852,8 +873,17 @@ window.FALLAS_MAPA = function (api) {
   function pintarMediciones(cont) {
     cont.appendChild(h('p', 'f-intro', 'Anota lo que marca el buscador de fallas: voltaje, amperes y hacia dónde marca tierra. En el mapa, la flecha apunta hacia la posible tierra. Junto a un switch puedes anotar la prueba de switch: la lectura con el switch cerrado y luego abierto.'));
     if (!meds.length) { cont.appendChild(h('p', 'f-vacio', 'Todavía no hay mediciones. Toca el botón naranja del mapa.')); return; }
+    const sub = h('div', 'f-sub');
+    [['hoy', 'Hoy'], ['7d', '7 días'], ['todas', 'Todas']].forEach(([id, txt]) => {
+      const n = id === rangoM ? medsVer().length : null;
+      const b = h('button', null, txt + (n != null ? ' (' + n + ')' : '')); b.type = 'button'; b.setAttribute('aria-pressed', rangoM === id ? 'true' : 'false');
+      b.onclick = () => { rangoM = id; pintar(); }; sub.appendChild(b);
+    });
+    cont.appendChild(sub);
+    const ver = medsVer();
+    if (!ver.length) { cont.appendChild(h('p', 'f-vacio', rangoM === 'hoy' ? 'Hoy todavía no hay mediciones. Las anteriores están en «7 días» o «Todas».' : 'No hay mediciones en estos días. Toca «Todas» para ver las anteriores.')); return; }
     const ul = h('ul', 'f-list');
-    meds.slice().sort((a, b) => String(b.creado).localeCompare(String(a.creado))).forEach(m => {
+    ver.sort((a, b) => String(b.creado).localeCompare(String(a.creado))).forEach(m => {
       const li = h('li'), r = h('button', 'f-row' + (selM === m.id ? ' hl' : '')); r.type = 'button';
       const ic = h('span', 'f-ico med'); ic.innerHTML = m.dir ? flechaSvg(m.dir, '#fff') : ICONO_MED;
       const tx = h('span'); tx.appendChild(h('b', null, etiqueta(m) || 'Medición'));
