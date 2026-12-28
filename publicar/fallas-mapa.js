@@ -47,6 +47,10 @@ window.FALLAS_MAPA = function (api) {
 #map.f-marcando{cursor:crosshair}
 .f-modo .hint{max-width:calc(100% - 130px)}
 .f-pin{cursor:pointer}
+.f-anillo{transform-box:fill-box;transform-origin:center;animation:f-late 1.3s ease-out infinite}
+@keyframes f-late{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.f-anillo{animation:none}}
+#g-fallas:has(.f-pin.hl) .f-pin:not(.hl),#g-med:has(.f-pin.hl) .f-pin:not(.hl){opacity:.4}
 .wire.baja.on{stroke:#FFD36A}
 .flow.baja{stroke:#FF8A00;stroke-dasharray:1.5 6;animation-duration:2.4s}
 /* hoja (formulario abajo en celular, a la derecha en pantalla grande) */
@@ -205,21 +209,28 @@ window.FALLAS_MAPA = function (api) {
   /* ---------- pines ---------- */
   const gF = el('g', {id: 'g-fallas'}, $('vp'));
   const PINES = [];
-  api.alEscalar(k => PINES.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${k.toFixed(4)})`)));
-  function pin(x, y, cls, t, borr) {
-    const g = el('g', {class: 'f-pin'}, gF), col = borr ? '#fff' : COLOR[cls];
+  api.alEscalar(k => PINES.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${(k * (o.f || 1)).toFixed(4)})`)));
+  // anillo que late alrededor de lo elegido, para encontrarlo entre muchos
+  function anillo(g, col) {
+    el('circle', {r: 14, fill: 'none', stroke: col, 'stroke-width': 4, class: 'f-anillo'}, g);
+    el('circle', {r: 14, fill: 'none', stroke: '#fff', 'stroke-width': 2}, g);
+  }
+  function pin(x, y, cls, t, borr, hl) {
+    const g = el('g', {class: 'f-pin' + (hl ? ' hl' : '')}, gF), col = borr ? '#fff' : COLOR[cls];
+    if (hl) anillo(g, '#FFD23F');
     el('path', {d: 'M0 0C-3.5-7-12-10-12-19a12 12 0 1 1 24 0c0 9-8.5 12-12 19z', fill: col, stroke: borr ? '#D3261E' : '#fff', 'stroke-width': 2}, g);
     const ic = el('svg', {x: -8, y: -27, width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: borr ? '#D3261E' : cls === 'descarga' ? '#1d1300' : '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
     ic.innerHTML = t ? t.icono : '<path d="M12 7v6M12 16.5v.01"/>';
-    PINES.push({g, x, y});
+    PINES.push({g, x, y, f: hl ? 1.5 : 1});
     return g;
   }
   function pintarPines() {
     gF.replaceChildren(); PINES.length = 0;
     if (mostrarPines) {
       const ver = FALLAS && filtro === 'reparadas' ? todas.filter(f => f.estado === 'reparada') : pend();
-      ver.forEach(f => {
-        const g = pin(f.x, f.y, claseDe(f), F.tipoDe(f));
+      // la elegida va al final, para que quede encima de las demás
+      ver.slice().sort((a, b) => (a.id === sel) - (b.id === sel)).forEach(f => {
+        const g = pin(f.x, f.y, claseDe(f), F.tipoDe(f), false, f.id === sel);
         const ti = document.createElementNS(NS, 'title'); ti.textContent = F.tipoDe(f).nombre + (f.linea ? ' · ' + f.linea : ''); g.prepend(ti);
         g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved) return; FALLAS ? abrirVer(f.id) : location.assign('/fallas/#' + f.id); });
       });
@@ -451,11 +462,16 @@ window.FALLAS_MAPA = function (api) {
     if (!url) { c.textContent = 'La foto todavía no está disponible (se verá cuando haya señal).'; return; }
     const im = h('img', 'f-img'); im.src = url; im.alt = 'Foto'; c.replaceWith(im);
   }
+  // Desde la lista: sube al mapa (en el celular la lista está abajo) y centra el punto.
+  function irAlMapa(x, y) {
+    if (movil()) { const mw = $('mapwrap'); if (mw.getBoundingClientRect().top < 0 || mw.getBoundingClientRect().top > innerHeight * .3) mw.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    api.focusAt(x, y, 3.5);
+  }
   function abrirVer(id, acercar) {
     const f = todas.find(x => x.id === id); if (!f) return;
     if (marcando) ponerMarcando(false);
     hoja = 'ver'; sel = id; borrador = null;
-    if (acercar) api.focusAt(f.x, f.y, 3);
+    if (acercar) irAlMapa(f.x, f.y);
     const t = F.tipoDe(f), ic = h('span', 'f-ico ' + claseDe(f)); ic.innerHTML = F.iconoSvg(t);
     const hj = nuevaHoja(t.nombre, ic);
     hj.appendChild(h('p', 'f-cerca', (f.linea ? f.linea + ' · ' : '') + 'Falla #' + f.n + (f.estado === 'reparada' ? ' · reparada' : ' · pendiente')));
@@ -653,7 +669,7 @@ window.FALLAS_MAPA = function (api) {
   let selM = null;
   const gM = el('g', {id: 'g-med'}, $('vp'));
   const MARCAS = [];
-  api.alEscalar(k => MARCAS.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${k.toFixed(4)})`)));
+  api.alEscalar(k => MARCAS.forEach(o => o.g.setAttribute('transform', `translate(${o.x} ${o.y}) scale(${(k * (o.f || 1)).toFixed(4)})`)));
   const lect = (kv, a) => [kv != null ? kv + ' kV' : '', a != null ? a + ' A' : ''].filter(Boolean).join(' · ');
   const corta = (kv, a) => kv != null ? kv + ' kV' : a != null ? a + ' A' : '—';
   // prueba de switch: lectura con el switch cerrado (kv, a) y abierto (kvAbierto, aAbierto), en el mismo punto
@@ -696,8 +712,9 @@ window.FALLAS_MAPA = function (api) {
       const tx = el('text', {'text-anchor': 'middle', y: 4.5, fill: '#fff', 'font-size': 12, 'font-weight': 800, 'font-family': 'system-ui,sans-serif'}, c); tx.textContent = n;
     }
   }
-  function marca(x, y, m, opciones) {
-    const g = el('g', {class: 'f-pin'}, gM);
+  function marca(x, y, m, opciones, hl) {
+    const g = el('g', {class: 'f-pin' + (hl ? ' hl' : '')}, gM);
+    if (hl) anillo(g, '#FFD23F');
     if (opciones) opciones.forEach((d, i) => flechaMapa(g, d, COLS[i], i + 1));
     else if (m.dir) flechaMapa(g, m.dir, COLS[0]);
     el('circle', {r: 6, fill: COLS[0], stroke: '#fff', 'stroke-width': 2}, g);
@@ -707,13 +724,13 @@ window.FALLAS_MAPA = function (api) {
       el('rect', {x: -w / 2, y: yy, width: w, height: 20, rx: 6, fill: 'rgba(10,16,13,.88)', stroke: COLS[0], 'stroke-width': 1.2}, g);
       const tx = el('text', {x: 0, y: yy + 14, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12, 'font-weight': 700, 'font-family': 'system-ui,sans-serif'}, g); tx.textContent = txt;
     }
-    MARCAS.push({g, x, y});
+    MARCAS.push({g, x, y, f: hl ? 1.4 : 1});
     return g;
   }
   function pintarMed() {
     gM.replaceChildren(); MARCAS.length = 0;
-    if (FALLAS && filtro === 'mediciones') meds.forEach(m => {
-      const g = marca(m.x, m.y, m);
+    if (FALLAS && filtro === 'mediciones') meds.slice().sort((a, b) => (a.id === selM) - (b.id === selM)).forEach(m => {
+      const g = marca(m.x, m.y, m, null, m.id === selM);
       const ti = document.createElementNS(NS, 'title'); ti.textContent = 'Medición: ' + (etiqueta(m) || '—'); g.prepend(ti);
       g.addEventListener('click', e => { e.stopPropagation(); if (api.drag.moved || midiendo) return; abrirVerM(m.id); });
     });
@@ -851,7 +868,7 @@ window.FALLAS_MAPA = function (api) {
     const m = meds.find(x => x.id === id); if (!m) return;
     if (midiendo) ponerMidiendo(false);
     hoja = 'verM'; selM = id; borrM = null;
-    if (acercar) api.focusAt(m.x, m.y, 3);
+    if (acercar) irAlMapa(m.x, m.y);
     const ic = h('span', 'f-ico med'); ic.innerHTML = ICONO_MED;
     const hj = nuevaHoja(etiqueta(m) || 'Medición', ic);
     const dato = (k, v) => { const p = h('p', 'f-dato'); p.append(h('span', null, k + ': '), document.createTextNode(v)); hj.appendChild(p); };
