@@ -759,6 +759,13 @@ window.FALLAS_MAPA = function (api) {
     api.reescalar();
   }
 
+  // Tocar el mapa vacío cierra el detalle de una falla o medición (no mientras se reporta o se mide).
+  svg.addEventListener('click', e => {
+    if (!FALLAS || marcando || midiendo || api.drag.moved) return;
+    if (hoja !== 'ver' && hoja !== 'verM') return;
+    if (e.target.closest && e.target.closest('.f-pin')) return;
+    cerrarHoja();
+  });
   function ponerMidiendo(on) {
     if (on && marcando) ponerMarcando(false);
     midiendo = on; svg.classList.toggle('f-marcando', on);
